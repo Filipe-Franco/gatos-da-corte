@@ -65,7 +65,7 @@ export function AdminPublicationFormScreen({ navigation, route }: Props) {
 
   function confirmRemove() {
     if (!id) return;
-    Alert.alert('Remover publicação?', 'A publicação deixará de aparecer também na área pública desta simulação.', [
+    Alert.alert('Remover publicação?', 'A publicação será excluída da API local e deixará de aparecer na área pública.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Remover', style: 'destructive', onPress: () => {
         setBusy(true);

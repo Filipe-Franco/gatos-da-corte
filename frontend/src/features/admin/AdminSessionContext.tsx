@@ -19,8 +19,8 @@ export function AdminSessionProvider({ children }: PropsWithChildren) {
   }
 
   async function signOut() {
-    await adminAuthRepository.signOut();
-    setSession(null);
+    try { await adminAuthRepository.signOut(); }
+    finally { setSession(null); }
   }
 
   return <AdminSessionContext.Provider value={{ session, signIn, signOut }}>{children}</AdminSessionContext.Provider>;

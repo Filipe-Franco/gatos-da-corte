@@ -1,5 +1,5 @@
 import { ReceiptStatus } from './adminReceipt';
-import { Campaign } from './campaign';
+import { CampaignDraft } from './campaign';
 import { CatDraft } from './cat';
 import { GuideArticle } from './guide';
 
@@ -26,7 +26,7 @@ export type AdminStackParamList = {
   AdminCatForm: { catId?: string };
   AdminPreview:
     | { kind: 'cat'; draft: CatDraft }
-    | { kind: 'campaign'; draft: Omit<Campaign, 'id'> }
+    | { kind: 'campaign'; draft: CampaignDraft }
     | { kind: 'article'; draft: Omit<GuideArticle, 'id'>; categoryName: string };
   AdminCatPhotos: { catId: string };
   AdminCatHealth: { catId: string };
@@ -40,7 +40,7 @@ export type AdminStackParamList = {
   AdminPartners: undefined;
   AdminPartnerForm: { partnerId?: string };
   AdminInfo: undefined;
-  AdminInfoForm: { sectionId: string };
+  AdminInfoForm: { sectionId?: string };
   AdminPublications: undefined;
   AdminPublicationForm: { publicationId?: string };
 };

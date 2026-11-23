@@ -2,7 +2,15 @@
 __pycache__/
 .pytest_cache/
 .env
+.env.*
+!.env.example
+storage/
 *.pyc
+*.log
+.coverage*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 
 # Contextos de retomada locais (inclui versões futuras)
 /context*.md

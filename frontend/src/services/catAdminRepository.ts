@@ -1,27 +1,108 @@
-import { mockCatAdmin } from '../mocks/catAdmin';
 import { CatHealthRecord, CatHealthRecordDraft, CatPhoto, CatPhotoDraft } from '../types/catAdmin';
-import { catRepository } from './catRepository';
+import { apiListAll, apiRequest } from './apiClient';
+import type { ImagePickerAsset } from 'expo-image-picker';
 
-async function requireCat(catId: string) {
-  if (!await catRepository.getById(catId)) throw new Error('CAT_NOT_FOUND');
+interface ApiPhoto {
+  id: string;
+  catId: string;
+  url: string;
+  altText: string | null;
+  isCover: boolean;
+  position: number;
+}
+
+interface ApiHealthRecord {
+  id: string;
+  catId: string;
+  recordType: string;
+  title: string;
+  notes: string | null;
+  occurredOn: string | null;
+  nextDueOn: string | null;
+}
+
+function fromPhoto(photo: ApiPhoto): CatPhoto {
+  return {
+    id: photo.id, catId: photo.catId, url: photo.url,
+    altText: photo.altText || '', isCover: photo.isCover,
+  };
+}
+
+function fromHealth(record: ApiHealthRecord): CatHealthRecord {
+  return {
+    id: record.id, catId: record.catId, recordType: record.recordType,
+    title: record.title, notes: record.notes || '',
+    occurredOn: record.occurredOn || '', nextDueOn: record.nextDueOn || '',
+  };
+}
+
+function toHealth(draft: CatHealthRecordDraft) {
+  return {
+    recordType: draft.recordType,
+    title: draft.title,
+    notes: draft.notes || null,
+    occurredOn: draft.occurredOn || null,
+    nextDueOn: draft.nextDueOn || null,
+  };
 }
 
 export const catAdminRepository = {
-  async listPhotos(catId: string): Promise<CatPhoto[]> { await requireCat(catId); return [...mockCatAdmin.listPhotos(catId)]; },
-  async addPhoto(catId: string, draft: CatPhotoDraft): Promise<CatPhoto> { await requireCat(catId); return mockCatAdmin.addPhoto(catId, draft); },
+  async uploadPhoto(catId: string, asset: ImagePickerAsset, altText: string): Promise<CatPhoto> {
+    const body = new FormData();
+    body.append('file', { uri: asset.uri, name: asset.fileName || 'foto.jpg', type: asset.mimeType || 'image/jpeg' } as unknown as Blob);
+    body.append('alt_text', altText.trim());
+    return fromPhoto(await apiRequest<ApiPhoto>(`/admin/cats/${catId}/photos/upload`, { method: 'POST', body }));
+  },
+  async listPhotos(catId: string): Promise<CatPhoto[]> {
+    return (await apiListAll<ApiPhoto>(`/admin/cats/${catId}/photos`)).map(fromPhoto);
+  },
+
+  async addPhoto(catId: string, draft: CatPhotoDraft): Promise<CatPhoto> {
+    const existing = await this.listPhotos(catId);
+    return fromPhoto(await apiRequest<ApiPhoto>(`/admin/cats/${catId}/photos`, {
+      method: 'POST',
+      body: JSON.stringify({ ...draft, position: existing.length, isCover: existing.length === 0 }),
+    }));
+  },
+
   async updatePhoto(catId: string, id: string, draft: CatPhotoDraft): Promise<CatPhoto> {
-    const item = mockCatAdmin.updatePhoto(catId, id, draft);
-    if (!item) throw new Error('PHOTO_NOT_FOUND');
-    return item;
+    return fromPhoto(await apiRequest<ApiPhoto>(`/admin/cats/${catId}/photos/${id}`, {
+      method: 'PATCH', body: JSON.stringify(draft),
+    }));
   },
-  async setCover(catId: string, id: string): Promise<void> { if (!mockCatAdmin.setCover(catId, id)) throw new Error('PHOTO_NOT_FOUND'); },
-  async removePhoto(catId: string, id: string): Promise<void> { if (!mockCatAdmin.removePhoto(catId, id)) throw new Error('PHOTO_NOT_FOUND'); },
-  async listRecords(catId: string): Promise<CatHealthRecord[]> { await requireCat(catId); return [...mockCatAdmin.listRecords(catId)]; },
-  async addRecord(catId: string, draft: CatHealthRecordDraft): Promise<CatHealthRecord> { await requireCat(catId); return mockCatAdmin.addRecord(catId, draft); },
+
+  async setCover(catId: string, id: string): Promise<void> {
+    await apiRequest<ApiPhoto>(`/admin/cats/${catId}/photos/${id}`, {
+      method: 'PATCH', body: JSON.stringify({ isCover: true }),
+    });
+  },
+
+  async removePhoto(catId: string, id: string): Promise<void> {
+    const photos = await this.listPhotos(catId);
+    await apiRequest<void>(`/admin/cats/${catId}/photos/${id}`, { method: 'DELETE' });
+    if (photos.find((photo) => photo.id === id)?.isCover) {
+      const next = photos.find((photo) => photo.id !== id);
+      if (next) await this.setCover(catId, next.id);
+    }
+  },
+
+  async listRecords(catId: string): Promise<CatHealthRecord[]> {
+    return (await apiListAll<ApiHealthRecord>(`/admin/cats/${catId}/health-records`)).map(fromHealth);
+  },
+
+  async addRecord(catId: string, draft: CatHealthRecordDraft): Promise<CatHealthRecord> {
+    return fromHealth(await apiRequest<ApiHealthRecord>(`/admin/cats/${catId}/health-records`, {
+      method: 'POST', body: JSON.stringify(toHealth(draft)),
+    }));
+  },
+
   async updateRecord(catId: string, id: string, draft: CatHealthRecordDraft): Promise<CatHealthRecord> {
-    const item = mockCatAdmin.updateRecord(catId, id, draft);
-    if (!item) throw new Error('RECORD_NOT_FOUND');
-    return item;
+    return fromHealth(await apiRequest<ApiHealthRecord>(`/admin/cats/${catId}/health-records/${id}`, {
+      method: 'PATCH', body: JSON.stringify(toHealth(draft)),
+    }));
   },
-  async removeRecord(catId: string, id: string): Promise<void> { if (!mockCatAdmin.removeRecord(catId, id)) throw new Error('RECORD_NOT_FOUND'); },
+
+  async removeRecord(catId: string, id: string): Promise<void> {
+    await apiRequest<void>(`/admin/cats/${catId}/health-records/${id}`, { method: 'DELETE' });
+  },
 };

@@ -14,9 +14,9 @@ function countStatuses(items: AdminReceiptItem[]): ReceiptStatusCounts {
 export const adminOverviewRepository = {
   async get(): Promise<AdminOverview> {
     const [cats, campaigns, articles, adoptionReceipts, medicationReceipts] = await Promise.all([
-      catRepository.list(),
-      campaignRepository.list(),
-      guideRepository.listArticles(),
+      catRepository.listForAdmin(),
+      campaignRepository.listForAdmin(),
+      guideRepository.listArticlesForAdmin(),
       receiptRepository.list('adoption'),
       receiptRepository.list('medication'),
     ]);

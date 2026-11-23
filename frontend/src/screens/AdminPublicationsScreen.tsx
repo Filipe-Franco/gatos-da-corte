@@ -32,7 +32,7 @@ export function AdminPublicationsScreen({ navigation }: Props) {
 
   return <Screen withHeader>
     <AdminHeading title="Publicações do Admin" subtitle="Crie avisos para a área pública." onBack={() => navigation.goBack()} />
-    <AdminNotice>Somente publicações marcadas como Publicado aparecem para o público. As alterações desta demonstração são locais.</AdminNotice>
+    <AdminNotice>Somente publicações marcadas como Publicado aparecem para o público. As alterações são salvas na API local.</AdminNotice>
     <AdminButton label="Nova publicação" onPress={() => navigation.navigate('AdminPublicationForm', {})} />
     {loading ? <ActivityIndicator color={colors.primary} /> : error ? <AdminFeedback message="Não foi possível carregar as publicações." onRetry={() => setReload((value) => value + 1)} /> : items.length === 0 ? <AdminFeedback message="Nenhuma publicação cadastrada." /> : items.map((item) =>
       <AdminRow key={item.id} title={item.title} subtitle={item.status === 'published' ? 'Publicado' : 'Rascunho'} onPress={() => navigation.navigate('AdminPublicationForm', { publicationId: item.id })} />)}

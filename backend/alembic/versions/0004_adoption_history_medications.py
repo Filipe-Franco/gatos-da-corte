@@ -13,6 +13,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # Alembic defaults version_num to VARCHAR(32); this revision ID is longer.
+    op.execute("ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(64)")
     application_status = postgresql.ENUM(name="application_status", create_type=False)
     op.create_table(
         "adoption_application_status_history",

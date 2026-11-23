@@ -9,7 +9,7 @@ def to_camel(value: str) -> str:
     return first + "".join(part.capitalize() for part in rest)
 
 class PublicSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
 class CatPhotoPublicResponse(PublicSchema):
     id: UUID

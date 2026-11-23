@@ -1,94 +1,55 @@
-GATOS DA CORTE — BACKEND MAP
+GATOS DA CORTE — BACKEND MAP (23/11/2026)
 Versioned API prefix: /api/v1
 Application entrypoint: app.main:app
 
 REQUEST FLOW
-=============
-HTTP request
-  -> app/main.py
-  -> app/api/router.py
-  -> app/api/<domain>.py              route, dependency, query/body validation
-  -> app/controllers/<domain>_controller.py
-  -> app/services/<domain>_service.py business rules and SQLAlchemy queries
-  -> app/models/entities.py           PostgreSQL mapping
-  -> app/db/database.py               engine and request-scoped Session
+============
+HTTP -> app/main.py (security middleware, Bearer check)
+     -> app/api/router.py -> app/api/<domain>.py
+     -> app/controllers/ -> app/services/
+     -> app/models/entities.py -> app/db/database.py -> PostgreSQL
 
-Response path:
-  model/service -> controller -> Pydantic response schema -> HTTP response
+Response: model/service -> controller -> Pydantic schema -> HTTP.
+Files: upload_service.py -> backend/storage/ (ignored by Git).
 
 MODULES
 =======
-app/main.py                            FastAPI application
-app/api/router.py                      API router composition
-app/api/system.py                      /health
-app/api/cats.py                        public cats and admin cat CRUD
-app/api/cat_admin_resources.py         admin cat photos and private health records
-app/api/partners.py                    public partners and admin partner CRUD
-app/api/campaigns.py                   public campaigns and admin campaign CRUD
-app/api/guide.py                       public Guide and admin category/article CRUD
-app/api/adoptions.py                   adoption intake, admin status and history
-app/api/medications.py                 medication intake and admin status
-
-app/controllers/                       HTTP orchestration and error translation
-app/services/                           business rules and data access
-app/schemas/                            Pydantic input/output DTOs
-app/models/entities.py                 SQLAlchemy entities, relations and indexes
-app/models/enums.py                    domain status/category enums
-app/db/base.py                          declarative ORM Base
-app/db/database.py                      engine and Session dependency
-app/db/seed.py                          repeatable demo cats and partners
-app/core/config.py                      APP_NAME, APP_ENV, DATABASE_URL
-
-DOMAIN RELATIONS
-================
-Cat
-  +-- CatPhoto (URL and metadata; no binary upload)
-  +-- CatHealthRecord (private admin data)
-  +-- AdoptionApplication
-        +-- AdoptionApplicationStatusHistory
-
-Partner
-  +-- PartnerSocial
-
-GuideCategory
-  +-- GuideArticle
-
-Campaign
-
-MedicationRequest
+app/api/system.py                  /health
+app/api/cats.py                    public cats + admin CRUD
+app/api/cat_admin_resources.py     photos, photo upload, private health
+app/api/media.py                   public/admin cat image serving
+app/api/partners.py                public/admin partners
+app/api/campaigns.py               public/admin campaigns
+app/api/guide.py                   public/admin Guide
+app/api/content.py                 publications + info sections
+app/api/adoptions.py               adoption intake + admin status/history
+app/api/medications.py             medication intake + private attachments
+app/api/admin_auth.py              session login/logout + local password reset
+app/services/admin_auth_service.py password hashing and revocable sessions
+app/services/upload_service.py     image/PDF validation and local files
+app/db/create_admin.py             interactive local admin creation
+app/db/list_admins.py              list local admin e-mails/status only
+app/db/seed.py                     idempotent fictional data for nine CRUDs
 
 ROUTE GROUPS
 ============
-Public reads:
-  /cats
-  /partners
-  /campaigns
-  /guide/categories
-  /guide/articles
-
-Development-only administration:
-  /admin/cats
-  /admin/cats/{catId}/photos
-  /admin/cats/{catId}/health-records
-  /admin/partners
-  /admin/campaigns
-  /admin/guide/categories
-  /admin/guide/articles
-  /admin/adoption-applications
-  /admin/medication-requests
-
-Development-only intake:
-  /adoption-applications
-  /medication-requests
+Public reads: cats, partners, campaigns, guide, publications, info-sections.
+Development intake: adoption-applications, medication-requests.
+Development admin: nine CRUDs, adoption/medication status and attachment read.
+All /api/v1/admin/* routes require Bearer except POST /admin/session and
+POST /admin/password-reset (local recovery code required).
+Public cat images require a published cat. Medication files are private.
 
 SCHEMA HISTORY
 ==============
-0001_initial_schema               baseline tables
-0002_partners                     partners and social links
-0003_cat_delete_cascade           cat deletion cascades to adoption requests
-0004_adoption_history_medications adoption status history and medication requests
+0001_initial_schema                 baseline
+0002_partners                       partners and socials
+0003_cat_delete_cascade             adoption cascade on cat deletion
+0004_adoption_history_medications   adoption history and medication
+0005_publications_info_sections     publications and institutional text
+0006_admin_sessions_uploads         revocable sessions and attachment metadata
 
-Operational note: a migration file in the repository is not proof that the
-database has applied it. Check Alembic's current revision before using routes
-whose tables or PostgreSQL enums were added by a later revision. Admin and
-intake routes above are unauthenticated and must remain in APP_ENV=development.
+Local DB was at 0006 in this work session; a migration file is not proof of
+application to another database. Use alembic current there before testing.
+Production auth, roles, audit, retention, malware scanning and TLS remain
+outside this local MVP.

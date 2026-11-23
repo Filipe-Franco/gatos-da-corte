@@ -25,7 +25,7 @@ export function AdminGuideScreen({ navigation }: Props) {
   useFocusEffect(useCallback(() => {
     let active = true;
     setLoading(true); setError(false);
-    Promise.all([guideRepository.listArticles(), guideRepository.listCategories()])
+    Promise.all([guideRepository.listArticlesForAdmin(), guideRepository.listCategoriesForAdmin()])
       .then(([items, groups]) => { if (active) { setArticles(items); setCategories(groups); } })
       .catch(() => { if (active) setError(true); })
       .finally(() => { if (active) setLoading(false); });
@@ -34,15 +34,15 @@ export function AdminGuideScreen({ navigation }: Props) {
 
   const categoryNames = new Map(categories.map((item) => [item.id, item.name]));
   return <Screen withHeader>
-    <AdminHeading title="Guia do Felino" subtitle="Artigos e categorias da demonstração." onBack={() => navigation.goBack()} />
-    <AdminNotice>O conteúdo público usa estes mocks locais. A publicação real e a revisão dos textos ainda precisam ser definidas.</AdminNotice>
+    <AdminHeading title="Guia do Felino" subtitle="Artigos e categorias da API local." onBack={() => navigation.goBack()} />
+    <AdminNotice>Somente artigos publicados em categorias publicadas aparecem no Guia público. Revise os textos antes de publicar.</AdminNotice>
     <Text style={styles.section}>Artigos</Text>
     <AdminButton label="Novo artigo" onPress={() => navigation.navigate('AdminArticleForm', {})} />
     {loading ? <ActivityIndicator color={colors.primary} /> : error ? <AdminFeedback message="Não foi possível carregar o Guia." onRetry={() => setReload((value) => value + 1)} /> : <>
-      {articles.length === 0 ? <AdminFeedback message="Nenhum artigo cadastrado." /> : articles.map((item) => <AdminRow key={item.id} title={item.title} subtitle={categoryNames.get(item.categoryId) ?? 'Categoria indisponível'} onPress={() => navigation.navigate('AdminArticleForm', { articleId: item.id })} />)}
+      {articles.length === 0 ? <AdminFeedback message="Nenhum artigo cadastrado." /> : articles.map((item) => <AdminRow key={item.id} title={item.title} subtitle={`${item.published ? 'Publicado' : 'Rascunho'} · ${categoryNames.get(item.categoryId) ?? 'Categoria indisponível'}`} onPress={() => navigation.navigate('AdminArticleForm', { articleId: item.id })} />)}
       <View style={styles.categoryHeading}><Text style={styles.section}>Categorias</Text></View>
       <AdminButton label="Nova categoria" onPress={() => navigation.navigate('AdminCategoryForm', {})} />
-      {categories.map((item) => <AdminRow key={item.id} title={item.name} subtitle={`${articles.filter((article) => article.categoryId === item.id).length} artigo(s)`} onPress={() => navigation.navigate('AdminCategoryForm', { categoryId: item.id })} />)}
+      {categories.map((item) => <AdminRow key={item.id} title={item.name} subtitle={`${item.published ? 'Publicada' : 'Rascunho'} · ${articles.filter((article) => article.categoryId === item.id).length} artigo(s)`} onPress={() => navigation.navigate('AdminCategoryForm', { categoryId: item.id })} />)}
     </>}
   </Screen>;
 }

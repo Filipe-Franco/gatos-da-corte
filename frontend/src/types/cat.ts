@@ -16,6 +16,7 @@ export interface Cat {
   fivFelvNegative?: boolean;
   traits: string[];
   imageUrl?: string;
+  published?: boolean;
 }
 
 export type CatDraft = Omit<Cat, 'id'>;

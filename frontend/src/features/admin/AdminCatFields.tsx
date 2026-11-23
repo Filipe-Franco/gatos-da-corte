@@ -40,6 +40,7 @@ export function AdminCatFields({ draft, traitsText, onChange, onTraitsChange }: 
       <Field label="Características (separadas por vírgula)" value={traitsText} onChangeText={onTraitsChange} placeholder="Ex.: Carinhoso, Brincalhão" styles={styles} colors={colors} />
       <ChoiceGroup label="Situação de adoção" options={adoptionOptions} value={draft.adoptionStatus} onSelect={(adoptionStatus) => onChange({ adoptionStatus })} styles={styles} />
       <ChoiceGroup label="Situação de cuidado" options={careOptions} value={draft.careStatus} onSelect={(careStatus) => onChange({ careStatus })} styles={styles} />
+      <ChoiceGroup label="Visibilidade no catálogo" options={[{ value: true, label: 'Publicado' }, { value: false, label: 'Oculto' }]} value={draft.published ?? true} onSelect={(published) => onChange({ published })} styles={styles} />
       <ChoiceGroup label="Castrado" options={[{ value: true, label: 'Sim' }, { value: false, label: 'Não' }]} value={draft.castrated} onSelect={(castrated) => onChange({ castrated })} styles={styles} />
       <ChoiceGroup label="Vacinado" options={[{ value: true, label: 'Sim' }, { value: false, label: 'Não' }]} value={draft.vaccinated} onSelect={(vaccinated) => onChange({ vaccinated })} styles={styles} />
       <ChoiceGroup label="FIV/FeLV negativo" options={[{ value: true, label: 'Sim' }, { value: false, label: 'Não' }, { value: undefined, label: 'Não informado' }]} value={draft.fivFelvNegative} onSelect={(fivFelvNegative) => onChange({ fivFelvNegative })} styles={styles} />

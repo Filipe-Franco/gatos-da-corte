@@ -61,5 +61,9 @@ def replace_admin_cat(db: Session, cat: Cat, payload: CatAdminCreate) -> Cat:
     return saved
 
 def delete_admin_cat(db: Session, cat: Cat) -> None:
+    from app.services.upload_service import cat_name_from_url, remove_file
+    stored = [name for photo in cat.photos if (name := cat_name_from_url(photo.url))]
     db.delete(cat)
     db.commit()
+    for name in stored:
+        remove_file("cats", name)

@@ -1,70 +1,31 @@
-# Arquitetura - Gatos da Corte V2
+# Arquitetura — Gatos da Corte MVP
 
-## 1. Visao geral
-
-O aplicativo mobile e independente do backend nesta primeira fase. O objetivo e permitir que o time de frontend evolua UX, navegacao, componentes e estados usando dados mockados.
+Atualizado em 23/11/2026. O app mobile acessa dados por serviços TypeScript; a FastAPI faz validação, regras de negócio e acesso ao PostgreSQL.
 
 ```text
-+----------------------+       futuro       +---------------------+
-| React Native / Expo  |  ----------------> | FastAPI / Python    |
-| TypeScript           |      REST/JSON     | API versionada      |
-+----------------------+                    +----------+----------+
-                                                       |
-                                                       v
-                                            +---------------------+
-                                            | PostgreSQL          |
-                                            +---------------------+
+React Native / Expo → src/services/apiClient.ts → FastAPI /api/v1 → SQLAlchemy → PostgreSQL
+                                            ↘ uploads locais em backend/storage/
 ```
 
-## 2. Frontend
+## Frontend
 
-Organizacao orientada a features:
+- `src/navigation`: rotas e parâmetros tipados, incluindo navegação pública e administrativa.
+- `src/screens` e `src/features`: telas e componentes por domínio.
+- `src/theme`: cores, espaçamento e tipografia.
+- `src/services`: único ponto de acesso à API ou a mocks restantes.
+- `src/mocks`: dados fictícios ainda necessários para adoção e demonstrações.
+- `src/types`: tipos do domínio e da navegação.
 
-- `components`: componentes genericos reutilizaveis.
-- `features`: logica e componentes especificos de dominio.
-- `screens`: composicao de telas.
-- `navigation`: stacks e tabs.
-- `mocks`: dados temporarios.
-- `services`: camada que futuramente fara HTTP.
-- `theme`: tokens visuais.
-- `types`: tipos de dominio e navegacao.
+Os nove CRUDs completos usam a API. Adoção continua simulada no mobile; medicação, upload de fotos e login admin usam a API. Veja [FRONTEND_MAP.md](FRONTEND_MAP.md).
 
-Para localizar os arquivos do mobile e seguir o fluxo de adoções/medicamentos, consulte `FRONTEND_MAP.md`.
+## Backend e banco
 
-## 3. Backend
+O fluxo normal é `api → controller → service → model/banco`. O esquema efetivo é criado por Alembic (`0001` a `0006` no banco local); `backend/sql/schema.sql` é apenas uma referência histórica. As tabelas incluem gatos, fotos, saúde, parceiros, campanhas, Guia, publicações, informações institucionais, adoções, medicação, sessões admin e metadados de anexos. Veja [CRUD_STATUS.md](CRUD_STATUS.md) e [backend/README.md](../backend/README.md).
 
-O backend iniciou com:
+`APP_ENV=development` habilita rotas administrativas e de atendimento locais. Toda rota `/api/v1/admin/*` exige sessão Bearer válida, exceto login e redefinição de senha com código local. A autorização atual só distingue admin ativo de público; não há papéis por recurso. Fora de desenvolvimento, essas rotas não ficam disponíveis.
 
-- bootstrap FastAPI;
-- endpoints `GET /health`, `GET /api/v1/cats` e `GET /api/v1/cats/{id}`;
-- configuracao por variaveis de ambiente;
-- schema SQL de referencia;
-- contrato de API em documento.
+Fotos e anexos são armazenados em `backend/storage/`, ignorado pelo Git. Fotos de gatos publicados podem ser servidas publicamente; fotos de rascunhos e anexos exigem sessão admin. O app nunca acessa PostgreSQL diretamente.
 
-A pessoa responsavel pelo backend podera escolher SQLAlchemy + Alembic mantendo o contrato de dominio.
+## Limites
 
-As rotas e DTOs candidatos estão em [API_CONTRACT_DRAFT.md](API_CONTRACT_DRAFT.md); as tabelas existentes e propostas estão em [BACKEND_SCHEMA_PROPOSAL.md](BACKEND_SCHEMA_PROPOSAL.md). O SQL não é uma migration aprovada. O [guia do backend](../backend/README.md) explica execução e testes sem emulador.
-
-## 4. Banco
-
-O schema inicial separa:
-
-- gatos;
-- fotos;
-- registros de saude;
-- manifestacoes de adocao;
-- campanhas;
-- categorias e artigos do guia;
-- administradores.
-
-Solicitações de medicamentos, publicações administrativas e informações institucionais existem apenas como mocks no frontend e não têm tabelas no SQL de referência. Parceiros ganharam tabelas na migration `0002_partners`; a leitura pública e o CRUD administrativo de teste usam esse schema. Sessões/revogação e auditoria também dependem de decisão. Alterações de schema exigem alinhamento com a pessoa responsável pelo backend e a ONG.
-
-Status de adocao e status de cuidado sao separados para evitar modelagem ambigua.
-
-## 5. Area administrativa planejada
-
-A area administrativa tambem fara parte do aplicativo React Native, com navegacao separada da area publica. As telas poderao ser construidas com mocks enquanto a API evolui. Login real, autorizacao e operacoes de escrita deverao passar pelo FastAPI; o mobile nao acessara o PostgreSQL diretamente.
-
-O escopo previsto inclui cadastro e edicao de gatos e seus dados relacionados, analise de manifestacoes de adocao, campanhas e conteudo do Guia. Operacoes, permissoes, regras de publicacao e de mudanca de status precisam ser alinhadas com o responsavel pelo backend antes da integracao. Um eventual painel web separado continua como decisao futura.
-
-O mapa de telas e a ordem sugerida estao em `ADMIN_OVERVIEW.md`. A entrada e a home administrativas atuais usam uma sessao somente em memoria; a navegacao condicionada a essa sessao e apenas demonstrativa. Protecao real depende da autenticacao e autorizacao em cada rota privada da API. Os repositories administrativos devem continuar isolando dados e operacoes para a futura troca de mocks por HTTP.
+O MVP é para dados fictícios e teste local. Adoção no app, push remoto, pagamentos, download mobile de anexos, papéis, auditoria e preparação para produção estão pendentes. Alterações de schema devem ser alinhadas com o responsável pelo backend. Veja [MVP_STATUS.md](MVP_STATUS.md).

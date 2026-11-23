@@ -61,30 +61,30 @@ export function AdminReceiptsScreen({ navigation, route }: Props) {
   }
 
   return <Screen withHeader>
-    <AdminHeading title={title} subtitle="Veja como um formulário preenchido aparece para o admin." onBack={() => navigation.goBack()} />
-    <AdminNotice>A lista já contém quatro envios fictícios, um por andamento. Você também pode gerar outro abaixo. Formulários preenchidos manualmente guardam apenas o resumo local; nada é enviado à ONG.</AdminNotice>
-    <AdminButton label="Simular preenchimento e envio" onPress={() => { void createDemo(); }} busy={creatingDemo} />
+    <AdminHeading title={title} subtitle={kind === 'medication' ? 'Pedidos de medicamentos salvos no banco local.' : 'Veja como um formulário preenchido aparece para o admin.'} onBack={() => navigation.goBack()} />
+    <AdminNotice>{kind === 'medication' ? 'Os pedidos e anexos desta lista estão no servidor local. Use apenas dados fictícios para testar.' : 'Manifestações de adoção ainda usam resumos locais para esta tela.'}</AdminNotice>
+    {kind === 'adoption' ? <AdminButton label="Simular preenchimento e envio" onPress={() => { void createDemo(); }} busy={creatingDemo} /> : null}
     {demoError ? <Text style={styles.demoError} accessibilityRole="alert">{demoError}</Text> : null}
     <Text style={styles.filterLabel}>Filtrar por andamento</Text>
     <View style={styles.filters}>
       <StatusFilterButton label={`Todos (${sessionItems.length})`} selected={statusFilter === 'all'} onPress={() => setStatusFilter('all')} styles={styles} />
       {receiptStatusOptions.map((option) => <StatusFilterButton key={option.value} label={`${option.label} (${sessionItems.filter((item) => item.status === option.value).length})`} selected={statusFilter === option.value} onPress={() => setStatusFilter(option.value)} styles={styles} />)}
     </View>
-    <Text style={styles.filterHint}>O filtro se aplica aos protocolos da sessão; o exemplo fixo aparece abaixo.</Text>
+    <Text style={styles.filterHint}>{kind === 'medication' ? 'O filtro se aplica aos pedidos do banco local.' : 'O filtro se aplica aos protocolos da sessão; o exemplo fixo aparece abaixo.'}</Text>
     <View style={styles.sectionHeading}>
       <Ionicons name="receipt-outline" size={21} color={colors.primaryDark} />
-      <Text style={styles.sectionTitle}>Nesta sessão</Text>
+        <Text style={styles.sectionTitle}>{kind === 'medication' ? 'No banco local' : 'Nesta sessão'}</Text>
       {!loading && !error ? <Text style={styles.count}>{visibleItems.length}</Text> : null}
     </View>
     {loading ? <ActivityIndicator color={colors.primary} /> : error ? <AdminFeedback message="Não foi possível carregar os protocolos." onRetry={() => setReload((value) => value + 1)} /> : <>
-      {visibleItems.length === 0 ? <View style={styles.empty}><Ionicons name="file-tray-outline" size={28} color={colors.textMuted} /><Text style={styles.emptyText}>{sessionItems.length === 0 ? 'Nenhum protocolo gerado. Use a simulação acima ou preencha o formulário público.' : 'Nenhum protocolo com este andamento.'}</Text></View> : visibleItems.map((item) =>
+      {visibleItems.length === 0 ? <View style={styles.empty}><Ionicons name="file-tray-outline" size={28} color={colors.textMuted} /><Text style={styles.emptyText}>{sessionItems.length === 0 ? kind === 'medication' ? 'Nenhum pedido de medicamento no banco local.' : 'Nenhum protocolo gerado. Use a simulação acima ou preencha o formulário público.' : 'Nenhum protocolo com este andamento.'}</Text></View> : visibleItems.map((item) =>
         <ReceiptCard key={item.protocol} item={item} icon={icon} onPress={() => navigation.navigate('AdminReceiptDetails', { kind, protocol: item.protocol })} />)}
-      <View style={[styles.sectionHeading, styles.exampleHeading]}>
+      {kind === 'adoption' ? <View style={[styles.sectionHeading, styles.exampleHeading]}>
         <Ionicons name="eye-outline" size={21} color={colors.primaryDark} />
         <Text style={styles.sectionTitle}>Exemplo de tela preenchida</Text>
-      </View>
-      {example ? <ReceiptCard item={example} icon={icon} onPress={() => navigation.navigate('AdminReceiptDetails', { kind, protocol: example.protocol })} /> : null}
-      <Text style={styles.footnote}>Dados fictícios para avaliar a interface. Não correspondem a um pedido recebido.</Text>
+      </View> : null}
+      {kind === 'adoption' && example ? <ReceiptCard item={example} icon={icon} onPress={() => navigation.navigate('AdminReceiptDetails', { kind, protocol: example.protocol })} /> : null}
+      {kind === 'adoption' ? <Text style={styles.footnote}>Dados fictícios para avaliar a interface. Não correspondem a um pedido recebido.</Text> : null}
     </>}
   </Screen>;
 }
@@ -101,7 +101,7 @@ function ReceiptCard({ item, icon, onPress }: { item: AdminReceiptItem; icon: 'h
   return <Pressable style={styles.card} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Abrir ${item.source === 'example' ? 'exemplo' : 'protocolo'} ${item.protocol}`}>
     <View style={styles.iconBox}><Ionicons name={icon} size={23} color={colors.primaryDark} /></View>
     <View style={styles.cardBody}>
-      <Text style={styles.badge}>{item.source === 'example' ? 'EXEMPLO FICTÍCIO' : item.source === 'demo' ? 'ENVIO SIMULADO' : 'PROTOCOLO LOCAL'}</Text>
+      <Text style={styles.badge}>{item.kind === 'medication' ? 'PEDIDO NO BANCO' : item.source === 'example' ? 'EXEMPLO FICTÍCIO' : item.source === 'demo' ? 'ENVIO SIMULADO' : 'PROTOCOLO LOCAL'}</Text>
       <Text style={styles.cardTitle}>{item.protocol}</Text>
       <Text style={styles.cardSummary}>{item.summary}</Text>
       <View style={styles.cardStatus}><ReceiptStatusBadge status={item.status} /></View>

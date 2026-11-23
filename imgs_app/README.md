@@ -1,6 +1,8 @@
 # Capturas do aplicativo
 
-Capturas feitas em 23/10/2026 no emulador Android, com Expo Go, em JPG de 1080 × 2400 px. Há **41 imagens** que cobrem as **36 telas** atuais do app, incluindo vistas adicionais de Pix, adoções, medicamentos e prévias administrativas. Formulários e listas longos mostram a parte visível na tela; o conteúdo restante exige rolagem no app. Todos os dados exibidos são demonstrativos.
+Capturas feitas em 23/10/2026 no emulador Android, com Expo Go, em JPG de 1080 × 2400 px. Há **41 imagens** que cobrem as **36 telas daquela etapa**, incluindo vistas adicionais de Pix, adoções, medicamentos e prévias administrativas. Formulários e listas longos mostram apenas a parte visível na tela. Todos os dados exibidos são demonstrativos.
+
+**Referência histórica:** o MVP de 23/11/2026 já usa API para nove CRUDs, login Bearer e uploads locais. Algumas telas, especialmente Pix, medicamentos, login e administração, podem diferir destas imagens. O estado atual está em [docs/MVP_STATUS.md](../docs/MVP_STATUS.md).
 
 ## Área pública
 

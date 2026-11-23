@@ -47,7 +47,7 @@ export function AdminCatsScreen({ navigation }: Props) {
     let active = true;
     setLoading(true);
     setError(false);
-    catRepository.list()
+    catRepository.listForAdmin()
       .then((items) => { if (active) setCats(items); })
       .catch(() => { if (active) setError(true); })
       .finally(() => { if (active) setLoading(false); });
@@ -70,7 +70,7 @@ export function AdminCatsScreen({ navigation }: Props) {
           <View>
             <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" style={styles.back}><Text style={styles.backText}>‹ Voltar ao painel</Text></Pressable>
             <Text style={styles.title}>Gestão de gatos</Text>
-            <Text style={styles.subtitle}>Cadastre e edite os perfis usados na demonstração.</Text>
+            <Text style={styles.subtitle}>Cadastre e edite os perfis no banco local.</Text>
             <Pressable style={styles.create} onPress={() => navigation.navigate('AdminCatForm', {})} accessibilityRole="button">
               <Ionicons name="add" size={20} color={colors.onPrimary} /><Text style={styles.createText}>Cadastrar gato</Text>
             </Pressable>

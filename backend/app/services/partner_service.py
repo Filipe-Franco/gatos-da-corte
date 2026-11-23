@@ -70,7 +70,7 @@ def update_partner(db: Session, partner: Partner, payload: PartnerPatch) -> Part
         setattr(partner, field, value)
     if socials is not None:
         partner.socials = [
-            PartnerSocial(platform=item.platform, label=item.label.strip(), url=item.url, position=position)
+            PartnerSocial(platform=item["platform"], label=item["label"].strip(), url=item["url"], position=position)
             for position, item in enumerate(socials)
         ]
     db.commit()

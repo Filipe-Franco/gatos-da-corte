@@ -27,6 +27,8 @@ export function AdminPartnerFormScreen({ navigation, route }: Props) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<PartnerCategory>('veterinary');
   const [description, setDescription] = useState('');
+  const [position, setPosition] = useState('0');
+  const [published, setPublished] = useState(false);
   const [urls, setUrls] = useState<SocialUrls>(blankUrls);
   const [initialValue, setInitialValue] = useState('');
   const [loading, setLoading] = useState(Boolean(id));
@@ -35,31 +37,34 @@ export function AdminPartnerFormScreen({ navigation, route }: Props) {
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const leaveAfterSave = useUnsavedChanges(JSON.stringify({ name, category, description, urls }) !== initialValue && initialValue !== '');
+  const leaveAfterSave = useUnsavedChanges(JSON.stringify({ name, category, description, urls, position, published }) !== initialValue && initialValue !== '');
 
   useEffect(() => {
-    if (!id) setInitialValue(JSON.stringify({ name: '', category: 'veterinary', description: '', urls: blankUrls }));
+    if (!id) setInitialValue(JSON.stringify({ name: '', category: 'veterinary', description: '', urls: blankUrls, position: '0', published: false }));
   }, [id]);
 
   useEffect(() => {
     if (!id) return;
     let active = true;
-    partnerRepository.getById(id).then((item) => {
+    partnerRepository.getForAdminById(id).then((item) => {
       if (!active) return;
       if (!item) { setMissing(true); return; }
       const loadedUrls = { ...blankUrls, ...Object.fromEntries(item.socials.map((social) => [social.platform, social.url ?? ''])) };
       setName(item.name); setCategory(item.category); setDescription(item.description);
+      setPosition(String(item.position ?? 0)); setPublished(item.published ?? false);
       setUrls(loadedUrls);
-      setInitialValue(JSON.stringify({ name: item.name, category: item.category, description: item.description, urls: loadedUrls }));
+      setInitialValue(JSON.stringify({ name: item.name, category: item.category, description: item.description, urls: loadedUrls, position: String(item.position ?? 0), published: item.published ?? false }));
     }).catch(() => { if (active) setLoadError(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [id, reload]);
 
   async function save() {
     if (!name.trim() || !description.trim()) { setError('Informe nome e descrição.'); return; }
+    const order = Number(position);
+    if (!Number.isInteger(order) || order < 0) { setError('Informe uma posição inteira não negativa.'); return; }
     if (platforms.some((platform) => urls[platform].trim() && !/^https:\/\//i.test(urls[platform].trim()))) { setError('Os links devem começar com https://.'); return; }
     const input: Omit<Partner, 'id'> = {
-      name: name.trim(), category, description: description.trim(), isDemo: true,
+      name: name.trim(), category, description: description.trim(), position: order, published,
       socials: platforms.filter((platform) => urls[platform].trim()).map((platform) => ({ platform, label: platformLabels[platform], url: urls[platform].trim() })),
     };
     setBusy(true); setError('');
@@ -73,7 +78,7 @@ export function AdminPartnerFormScreen({ navigation, route }: Props) {
 
   function confirmRemove() {
     if (!id) return;
-    Alert.alert('Remover parceiro?', 'A remoção será apenas nesta simulação.', [
+    Alert.alert('Remover parceiro?', 'O parceiro será excluído da API local.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Remover', style: 'destructive', onPress: () => { setBusy(true); partnerRepository.remove(id).then(leaveAfterSave).catch(() => setError('Não foi possível remover o parceiro.')).finally(() => setBusy(false)); } },
     ]);
@@ -82,14 +87,16 @@ export function AdminPartnerFormScreen({ navigation, route }: Props) {
   return <Screen withHeader>
     <AdminHeading title={id ? 'Editar parceiro' : 'Novo parceiro'} onBack={() => navigation.goBack()} />
     {loading ? <ActivityIndicator color={colors.primary} /> : loadError ? <AdminFeedback message="Não foi possível carregar o parceiro." onRetry={() => { setLoading(true); setLoadError(false); setReload((value) => value + 1); }} /> : missing ? <Text>Parceiro não encontrado.</Text> : <>
-      <AdminNotice>Cadastro local para testar a interface. Confirme os dados com a ONG antes de publicar.</AdminNotice>
+      <AdminNotice>Cadastro salvo na API local. Confirme os dados com a ONG antes de publicar.</AdminNotice>
       <AdminField label="Nome *" value={name} onChangeText={setName} />
       <AdminChoices label="Categoria" value={category} options={categories} onChange={setCategory} />
       <AdminField label="Descrição *" value={description} onChangeText={setDescription} multiline />
+      <AdminField label="Posição" value={position} onChangeText={setPosition} keyboardType="number-pad" />
+      <AdminChoices label="Visibilidade" value={published ? 'published' : 'draft'} options={[{ value: 'draft', label: 'Rascunho' }, { value: 'published', label: 'Publicado' }]} onChange={(value) => setPublished(value === 'published')} />
       {platforms.map((platform) => <AdminField key={platform} label={`Link ${platformLabels[platform]}`} value={urls[platform]} onChangeText={(value) => setUrls((current) => ({ ...current, [platform]: value }))} keyboardType="url" placeholder="https://" />)}
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
       <AdminButton label="Salvar parceiro" onPress={save} busy={busy} />
-      {id ? <AdminButton label="Remover da simulação" onPress={confirmRemove} busy={busy} destructive /> : null}
+      {id ? <AdminButton label="Remover parceiro" onPress={confirmRemove} busy={busy} destructive /> : null}
     </>}
   </Screen>;
 }

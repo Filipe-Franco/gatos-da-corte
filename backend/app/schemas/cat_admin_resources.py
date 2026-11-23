@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID
 from urllib.parse import urlparse
+import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -11,7 +12,7 @@ def to_camel(value: str) -> str:
 
 
 class CatAdminResourceSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
 
 class CatPhotoFields(CatAdminResourceSchema):
@@ -26,9 +27,11 @@ class CatPhotoFields(CatAdminResourceSchema):
         if not isinstance(value, str):
             raise ValueError("url must be a string")
         cleaned = value.strip()
+        if re.fullmatch(r"/api/v1/media/cats/[0-9a-f]{32}\.jpg", cleaned):
+            return cleaned
         parsed = urlparse(cleaned)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise ValueError("url must be an absolute http or https URL")
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise ValueError("url must be an HTTPS URL or an internal photo path")
         return cleaned
 
 

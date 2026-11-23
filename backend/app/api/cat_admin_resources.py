@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.controllers import cat_admin_resource_controller as controller
@@ -11,6 +11,7 @@ from app.schemas.cat_admin_resources import (
     CatHealthRecordCreate, CatHealthRecordListResponse, CatHealthRecordPatch, CatHealthRecordResponse,
     CatPhotoCreate, CatPhotoListResponse, CatPhotoPatch, CatPhotoResponse,
 )
+from app.services.upload_service import CAT_MAX_BYTES, normalized_jpeg, read_limited, remove_file, save_bytes
 
 router = APIRouter(tags=["cat-admin-resources"])
 
@@ -36,6 +37,25 @@ def read_cat_photos(cat_id: UUID, db: Annotated[Session, Depends(get_db)], limit
 @photo_router.post("", response_model=CatPhotoResponse, status_code=status.HTTP_201_CREATED)
 def create_cat_photo(cat_id: UUID, payload: CatPhotoCreate, db: Annotated[Session, Depends(get_db)]):
     return controller.create_cat_photo(db, cat_id, payload)
+
+
+@photo_router.post("/upload", response_model=CatPhotoResponse, status_code=status.HTTP_201_CREATED)
+async def upload_cat_photo(
+    cat_id: UUID, db: Annotated[Session, Depends(get_db)],
+    file: Annotated[UploadFile, File()], alt_text: Annotated[str, Form(max_length=180)] = "",
+):
+    if not controller.cat_exists(db, cat_id):
+        raise HTTPException(404, "Cat not found")
+    data = normalized_jpeg(await read_limited(file, CAT_MAX_BYTES))
+    name = save_bytes("cats", data, ".jpg")
+    try:
+        photos = controller.list_cat_photos(db, cat_id, limit=100, offset=0)
+        payload = CatPhotoCreate(url=f"/api/v1/media/cats/{name}", altText=alt_text.strip() or None,
+                                 position=photos.total, isCover=photos.total == 0)
+        return controller.create_cat_photo(db, cat_id, payload)
+    except Exception:
+        remove_file("cats", name)
+        raise
 
 
 @photo_router.get("/{photo_id}", response_model=CatPhotoResponse)

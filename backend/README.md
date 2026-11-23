@@ -35,12 +35,18 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-No macOS/Linux, ative com `source .venv/bin/activate`. Copie `.env.example` para `.env` e ajuste `DATABASE_URL` para o banco local. Não versione nem compartilhe `.env` ou credenciais. `APP_ENV=development` habilita as rotas de administração locais sem autenticação.
+No macOS/Linux, um ambiente virtual criado normalmente pode ser ativado com `source .venv/bin/activate`. O ambiente virtual deste checkout foi montado sem esse script; execute os comandos com `.venv/bin/python` diretamente. Copie `.env.example` para `.env` e ajuste `DATABASE_URL` para o banco local. Não versione nem compartilhe `.env` ou credenciais. `APP_ENV=development` habilita os fluxos locais, mas as rotas administrativas exigem sessão.
+
+Antes de entrar na área administrativa, aplique as migrations e crie uma conta local com `.venv/bin/python -m app.db.create_admin`. A senha é solicitada interativamente. Não há autocadastro de administrador no app. O login entrega token temporário (8 horas), mantido apenas na memória do aplicativo; sair revoga o token. No Swagger, use `POST /api/v1/admin/session` e envie `Authorization: Bearer <token>` nas chamadas administrativas.
+
+Para verificar quais contas existem, use `.venv/bin/python -m app.db.list_admins`; o comando mostra apenas e-mail e estado ativo/inativo. Para criar uma conta de teste ou trocar sua senha pelo terminal, execute `.venv/bin/python -m app.db.create_admin`. Não há credenciais de administrador no `.env`.
+
+O login limita cada IP a cinco tentativas por minuto. A tela "Esqueci minha senha" oferece redefinição local em `APP_ENV=development`: gere um código aleatório forte (por exemplo, com `.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(32))'`), configure `ADMIN_RESET_CODE` em `backend/.env` e reinicie a API. Informe na tela o e-mail, esse código e a nova senha de pelo menos 12 caracteres. O código fica apenas no backend, nunca no app ou no repositório. A API limita a redefinição a três tentativas por IP a cada 15 minutos, responde de forma igual para e-mail inexistente e encerra as sessões anteriores após uma redefinição válida. Sem código configurado, a função responde `503`. Esse mecanismo é apenas para testes locais; não é um fluxo de recuperação de conta para produção.
 
 Inicie a API localmente:
 
 ```bash
-uvicorn app.main:app --reload
+.venv/bin/python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 - Health check: `GET http://127.0.0.1:8000/health`
@@ -67,14 +73,16 @@ Histórico de schema:
 | `0002_partners` | Parceiros, links sociais e enums correspondentes. |
 | `0003_cat_delete_cascade` | Exclusão de gatos também exclui solicitações de adoção vinculadas. |
 | `0004_adoption_history_medications` | Histórico de status de adoção e tabela/enums de pedidos de medicação. |
+| `0005_publications_info_sections` | Publicações e seções de informações institucionais. |
+| `0006_admin_sessions_uploads` | Sessões administrativas e metadados de anexos de medicação. |
 
-Confira com o responsável pelo backend as alterações de schema antes de aplicá-las. A existência de uma migration no repositório não significa que ela já foi aplicada ao banco. A migration 0004 precisa estar aplicada para usar o histórico de adoção e os pedidos de medicação.
+Confira com o responsável pelo backend as alterações de schema antes de aplicá-las. A existência de uma migration no repositório não significa que ela já foi aplicada ao banco. O banco local usado nesta etapa estava em `0006_admin_sessions_uploads`; outros bancos devem ser verificados com `alembic current`.
 
-Não há criação automática de tabelas ao iniciar a aplicação. O seeder opcional é `python -m app.db.seed`; execute-o apenas em banco local após as migrations. Ele cria ou redefine dados de demonstração com IDs estáveis para gatos e parceiros específicos, não é uma limpeza genérica do banco.
+Não há criação automática de tabelas ao iniciar a aplicação. O seeder opcional é `python -m app.db.seed`; execute-o apenas em banco local após as migrations. Ele insere, se ainda não existirem, quatro registros fictícios para cada CRUD completo: gatos, fotos, registros de saúde, parceiros, campanhas, categorias e artigos do Guia, publicações e informações institucionais. As IDs ou chaves são estáveis e uma nova execução preserva edições feitas nos registros existentes.
 
 ## Rotas
 
-As listas aceitam `limit` e `offset`, salvo indicação contrária. Rotas administrativas e fluxos de atendimento sem autenticação respondem 404 fora de `APP_ENV=development`. Não exponha esse modo em rede pública.
+As listas aceitam `limit` e `offset`, salvo indicação contrária. Rotas administrativas e fluxos de atendimento respondem 404 fora de `APP_ENV=development`. Em desenvolvimento, rotas administrativas exigem sessão Bearer, exceto `POST /api/v1/admin/session` e `POST /api/v1/admin/password-reset`; esta última requer o código de recuperação local. Não exponha esse modo em rede pública.
 
 ### Gatos
 
@@ -86,7 +94,7 @@ As listas aceitam `limit` e `offset`, salvo indicação contrária. Rotas admini
 
 - Fotos: `GET|POST /api/v1/admin/cats/{catId}/photos` e `GET|PATCH|PUT|DELETE /api/v1/admin/cats/{catId}/photos/{photoId}`.
 - Saúde: `GET|POST /api/v1/admin/cats/{catId}/health-records` e `GET|PATCH|PUT|DELETE /api/v1/admin/cats/{catId}/health-records/{recordId}`.
-- Fotos armazenam URLs e metadados; não há upload de arquivos. Registros de saúde são privados e não aparecem nas rotas públicas.
+- `POST /api/v1/admin/cats/{catId}/photos/upload` aceita JPEG ou PNG de até 8 MB e 20 milhões de pixels. A API reprocessa em JPEG e remove metadados. O arquivo fica em `storage/cats` e a URL pública só funciona para gato publicado. Registros de saúde são privados.
 
 ### Parceiros
 
@@ -97,13 +105,19 @@ As listas aceitam `limit` e `offset`, salvo indicação contrária. Rotas admini
 
 - Público: `GET /api/v1/campaigns` e `GET /api/v1/campaigns/{campaignId}`; somente campanhas publicadas.
 - Administração local: `GET|POST /api/v1/admin/campaigns` e `GET|PATCH|PUT|DELETE /api/v1/admin/campaigns/{campaignId}`.
-- A API armazena `raisedCents` e `pixKey`; confirme com a organização a origem do total arrecadado e a chave oficial antes do uso real.
+- A API armazena `raisedCents` e `pixKey`; confirme com a organização a origem do total arrecadado e a chave oficial antes do uso real. O frontend atual não exibe a chave nem gera QR Code público para pagamento.
 
 ### Guia do Felino
 
 - Público: `GET /api/v1/guide/categories`, `GET /api/v1/guide/articles` e `GET /api/v1/guide/articles/{articleId}`. Artigos públicos precisam estar publicados e pertencer a uma categoria publicada. A listagem aceita `categoryId`.
 - Administração local: CRUD completo com `GET|POST /api/v1/admin/guide/categories`, `GET|PATCH|PUT|DELETE /api/v1/admin/guide/categories/{categoryId}`, `GET|POST /api/v1/admin/guide/articles` e `GET|PATCH|PUT|DELETE /api/v1/admin/guide/articles/{articleId}`.
 - Categoria não pode ser excluída enquanto houver artigos vinculados (409). Reassocie ou exclua os artigos antes. Slugs usam letras minúsculas, números e hífens.
+
+### Publicações e informações institucionais
+
+- Publicações: `GET /api/v1/publications` e `GET /api/v1/publications/{id}` retornam apenas publicadas. `GET|POST /api/v1/admin/publications` e `GET|PATCH|PUT|DELETE /api/v1/admin/publications/{id}` fazem o CRUD local, inclusive rascunhos.
+- Informações: `GET /api/v1/info-sections` e `GET /api/v1/info-sections/{id}` retornam apenas seções publicadas. `GET|POST /api/v1/admin/info-sections` e `GET|PATCH|PUT|DELETE /api/v1/admin/info-sections/{id}` fazem o CRUD local. A chave `id` é estável; `PUT` exige que o ID do corpo corresponda ao caminho.
+- O seeder insere quatro exemplos fictícios de cada recurso sem sobrescrever edições existentes. As seções iniciais são `help`, `about`, `contact` e `privacy`; o texto de privacidade é provisório.
 
 ### Adoção
 
@@ -113,13 +127,14 @@ As listas aceitam `limit` e `offset`, salvo indicação contrária. Rotas admini
 
 ### Pedidos de medicação
 
-- Envio: `POST /api/v1/medication-requests` — somente em `APP_ENV=development`. Exige consentimento, ao menos um contato e algum detalhe do pedido. O endpoint é textual e não aceita anexos.
+- Envio: `POST /api/v1/medication-requests` (JSON) ou `POST /api/v1/medication-requests/with-attachments` (multipart com `payload_json` e até três campos `files`). Apenas em `APP_ENV=development`. Exige consentimento, contato e detalhe do pedido. Cada anexo pode ter até 10 MB e deve ser PDF, JPEG ou PNG válido. Imagens são reprocessadas em JPEG. Arquivos ficam em `storage/medications`, fora das rotas públicas.
 - Administração local: `GET /api/v1/admin/medication-requests`, `GET /api/v1/admin/medication-requests/{requestId}` e `PATCH /api/v1/admin/medication-requests/{requestId}/status`.
+- `GET /api/v1/admin/medication-requests/{requestId}/attachments` lista metadados; `GET /api/v1/admin/medication-requests/{requestId}/attachments/{attachmentId}/download` exige sessão e baixa o arquivo sem cache.
 - Não há PUT ou DELETE de pedidos. A tabela e os enums dependem da migration 0004.
 
 ## Collections Thunder Client
 
-Importe os arquivos da pasta `thunder-client/` pelo menu **Collections → Import**. As duas partes foram divididas no limite de pastas para manter menos de 50 requisições por collection:
+As collections em `thunder-client/` são exemplos históricos: não incluem login Bearer nem os uploads recentes. Para usá-las, importe pelo menu **Collections → Import** e configure a autenticação das rotas admin; confira os endpoints atuais no Swagger. As duas partes foram divididas no limite de pastas para manter menos de 50 requisições por collection:
 
 - `Gatos-da-Corte-parte-1.postman_collection.json`
 - `Gatos-da-Corte-parte-2.postman_collection.json`
@@ -128,6 +143,7 @@ Importe os arquivos da pasta `thunder-client/` pelo menu **Collections → Impor
 
 ## Limites atuais
 
-- O aplicativo mobile continua usando mocks e não está conectado à API.
-- Autenticação/autorização reais, CRUD administrativo no mobile, upload de imagens e integrações de pagamento não estão implementados.
-- Políticas de privacidade, retenção e anonimização de dados pessoais precisam ser definidas antes de disponibilizar adoção ou medicação fora do desenvolvimento local.
+- Os nove CRUDs completos usam a API. Medicação e login administrativo também usam a API; adoção ainda usa simulação no frontend.
+- Compartilhamento de gatos/campanhas envia apenas texto; o botão de notificação do app agenda um aviso local no Expo Go. Não há push remoto nem link público para abrir um perfil compartilhado.
+- O hardening é básico para teste local: senha derivada por PBKDF2, sessão revogável, limite de tentativas por processo/IP, limites de corpo e arquivo, DTOs estritos, cabeçalhos de segurança e acesso privado a anexos. Para o smoke test, instale `requirements-dev.txt` e execute `.venv/bin/python -m scripts.verify_security_uploads`; ele remove seus dados fictícios ao final.
+- Ainda faltam TLS, rate limit compartilhado entre instâncias, verificação antimalware de PDFs, política de retenção/exclusão de anexos, gestão de usuários e papéis, auditoria e revisão de privacidade antes de qualquer uso com dados reais. O armazenamento local não é backup. Não exponha `APP_ENV=development` em rede pública.

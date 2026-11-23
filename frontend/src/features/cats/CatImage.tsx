@@ -4,6 +4,7 @@ import { Image, ImageStyle, StyleProp, StyleSheet, View } from 'react-native';
 
 import { ColorPalette, useColors, useThemedStyles } from '../../theme';
 import { Cat } from '../../types/cat';
+import { apiImageSource } from '../../services/apiClient';
 
 interface Props {
   cat: Cat;
@@ -28,7 +29,7 @@ export function CatImage({ cat, style, iconSize = 32 }: Props) {
 
   return (
     <Image
-      source={{ uri: cat.imageUrl }}
+      source={apiImageSource(cat.imageUrl, cat.published !== false)}
       style={style}
       onError={() => setFailed(true)}
       accessibilityLabel={`Foto de ${cat.name}`}

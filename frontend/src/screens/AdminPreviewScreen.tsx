@@ -26,7 +26,7 @@ export function AdminPreviewScreen({ route, navigation }: Props) {
 
   return <Screen withHeader>
     <AdminHeading title="Prévia do conteúdo" onBack={() => navigation.goBack()} />
-    <AdminNotice>Prévia do rascunho. Volte ao formulário e salve para atualizar os dados locais e as telas públicas.</AdminNotice>
+    <AdminNotice>Prévia do formulário. Volte e salve para atualizar a API local. Só o conteúdo publicado aparece nas telas públicas.</AdminNotice>
     {preview.kind === 'cat' ? <>
       <CatImage cat={{ ...preview.draft, id: 'preview' }} style={styles.image} iconSize={52} />
       <Text style={styles.title}>{preview.draft.name}</Text>

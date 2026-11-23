@@ -24,16 +24,16 @@ export function AdminCampaignsScreen({ navigation }: Props) {
     let active = true;
     setLoading(true);
     setError(false);
-    campaignRepository.list().then((data) => { if (active) setItems(data); })
+    campaignRepository.listForAdmin().then((data) => { if (active) setItems(data); })
       .catch(() => { if (active) setError(true); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [reload]));
 
   return <Screen withHeader>
-    <AdminHeading title="Campanhas" subtitle="Gerencie as campanhas desta simulação." onBack={() => navigation.goBack()} />
-    <AdminNotice>Valores e alterações são locais. O fluxo real de arrecadação será definido com a ONG e o backend.</AdminNotice>
+    <AdminHeading title="Campanhas" subtitle="Gerencie campanhas publicadas e rascunhos." onBack={() => navigation.goBack()} />
+    <AdminNotice>Alterações são salvas na API local. Os valores são demonstrativos; a arrecadação real depende de validação com a ONG.</AdminNotice>
     <AdminButton label="Nova campanha" onPress={() => navigation.navigate('AdminCampaignForm', {})} />
-    {loading ? <ActivityIndicator color={colors.primary} /> : error ? <AdminFeedback message="Não foi possível carregar as campanhas." onRetry={() => setReload((value) => value + 1)} /> : items.length === 0 ? <AdminFeedback message="Nenhuma campanha cadastrada." /> : items.map((item) => <AdminRow key={item.id} title={item.title} subtitle={`${formatBrl(item.raisedCents)} de ${formatBrl(item.goalCents)}`} onPress={() => navigation.navigate('AdminCampaignForm', { campaignId: item.id })} />)}
+    {loading ? <ActivityIndicator color={colors.primary} /> : error ? <AdminFeedback message="Não foi possível carregar as campanhas." onRetry={() => setReload((value) => value + 1)} /> : items.length === 0 ? <AdminFeedback message="Nenhuma campanha cadastrada." /> : items.map((item) => <AdminRow key={item.id} title={item.title} subtitle={`${item.published ? 'Publicada' : 'Rascunho'} · ${formatBrl(item.raisedCents)} de ${formatBrl(item.goalCents)}`} onPress={() => navigation.navigate('AdminCampaignForm', { campaignId: item.id })} />)}
   </Screen>;
 }

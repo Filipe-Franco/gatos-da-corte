@@ -1,9 +1,15 @@
-export interface Campaign {
-  id: string;
+export interface CampaignDraft {
   title: string;
   description: string;
   raisedCents: number;
   goalCents: number;
-  daysRemaining?: number;
+  startsOn: string | null;
+  endsOn: string | null;
   pixKey?: string;
+  published: boolean;
+}
+
+export interface Campaign extends CampaignDraft {
+  id: string;
+  daysRemaining?: number;
 }

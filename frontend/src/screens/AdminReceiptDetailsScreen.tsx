@@ -44,7 +44,7 @@ export function AdminReceiptDetailsScreen({ navigation, route }: Props) {
       await receiptRepository.updateStatus(kind, protocol, status);
       setItem((current) => current ? { ...current, status } : current);
     } catch {
-      setStatusError('Não foi possível atualizar o andamento local. Tente novamente.');
+      setStatusError(kind === 'medication' ? 'Transição não permitida pela API. Coloque primeiro em análise ou escolha outro estado válido.' : 'Não foi possível atualizar o andamento local. Tente novamente.');
     } finally {
       setSavingStatus(false);
     }
@@ -56,11 +56,11 @@ export function AdminReceiptDetailsScreen({ navigation, route }: Props) {
       <Text style={styles.feedback}>Não foi possível carregar este protocolo.</Text>
       <Pressable onPress={() => setReload((value) => value + 1)} accessibilityRole="button"><Text style={styles.retry}>Tentar novamente</Text></Pressable>
     </View> : item ? <>
-      <AdminNotice>{item.source === 'example' ? 'Exemplo fictício para avaliar a interface. Estes dados não vieram de um formulário nem foram recebidos pela ONG.' : item.source === 'demo' ? 'Envio simulado com dados fictícios preenchidos automaticamente. Nenhuma pessoa real ou arquivo foi enviado à ONG.' : 'Protocolo gerado localmente nesta sessão. Os dados preenchidos no formulário não foram guardados nem enviados à ONG.'}</AdminNotice>
+      <AdminNotice>{kind === 'medication' ? 'Pedido salvo no banco local. Os anexos estão em armazenamento privado e só podem ser baixados pela API com sessão administrativa.' : item.source === 'example' ? 'Exemplo fictício para avaliar a interface. Estes dados não vieram de um formulário nem foram recebidos pela ONG.' : item.source === 'demo' ? 'Envio simulado com dados fictícios preenchidos automaticamente. Nenhuma pessoa real ou arquivo foi enviado à ONG.' : 'Protocolo gerado localmente nesta sessão. Os dados preenchidos no formulário não foram guardados nem enviados à ONG.'}</AdminNotice>
       <View style={styles.hero}>
         <View style={styles.heroIcon}><Ionicons name={icon} size={28} color={colors.primaryDark} /></View>
         <View style={styles.heroText}>
-          <Text style={styles.eyebrow}>{item.source === 'example' ? 'EXEMPLO DE TELA' : item.source === 'demo' ? 'ENVIO SIMULADO' : 'PROTOCOLO LOCAL'}</Text>
+          <Text style={styles.eyebrow}>{kind === 'medication' ? 'PEDIDO NO BANCO' : item.source === 'example' ? 'EXEMPLO DE TELA' : item.source === 'demo' ? 'ENVIO SIMULADO' : 'PROTOCOLO LOCAL'}</Text>
           <Text style={styles.heroTitle}>{item.protocol}</Text>
           <Text style={styles.heroSubtitle}>{item.summary}</Text>
           <View style={styles.heroStatus}><ReceiptStatusBadge status={item.status} /></View>
@@ -68,13 +68,13 @@ export function AdminReceiptDetailsScreen({ navigation, route }: Props) {
       </View>
       {item.sections.map((section) => <ReceiptSectionCard key={section.title} section={section} />)}
       <View style={styles.statusCard}>
-        <View style={styles.sectionHeader}><Ionicons name="swap-horizontal-outline" size={20} color={colors.primaryDark} /><Text style={styles.sectionTitle}>Andamento local</Text></View>
-        <Text style={styles.statusHint}>Selecione um estado para testar a gestão desta {kind === 'adoption' ? 'manifestação' : 'solicitação'}.</Text>
+        <View style={styles.sectionHeader}><Ionicons name="swap-horizontal-outline" size={20} color={colors.primaryDark} /><Text style={styles.sectionTitle}>{kind === 'medication' ? 'Andamento no banco' : 'Andamento local'}</Text></View>
+        <Text style={styles.statusHint}>{kind === 'medication' ? 'O backend valida as transições. Pedidos enviados precisam passar por “Em análise” antes de aprovação ou rejeição.' : 'Selecione um estado para testar a gestão desta manifestação.'}</Text>
         <ReceiptStatusChoices value={item.status} onChange={(status) => { void changeStatus(status); }} busy={savingStatus} />
         {savingStatus ? <ActivityIndicator color={colors.primary} style={styles.statusLoading} /> : null}
         {statusError ? <Text style={styles.statusError} accessibilityRole="alert">{statusError}</Text> : null}
       </View>
-      <View style={styles.footer}><Ionicons name="information-circle-outline" size={19} color={colors.textMuted} /><Text style={styles.footerText}>O andamento reinicia ao fechar o app. Regras reais de análise, aprovação e contato ainda dependem do backend.</Text></View>
+      {kind === 'adoption' ? <View style={styles.footer}><Ionicons name="information-circle-outline" size={19} color={colors.textMuted} /><Text style={styles.footerText}>O andamento reinicia ao fechar o app. Regras reais de análise, aprovação e contato ainda dependem do backend.</Text></View> : null}
     </> : <Text style={styles.feedback}>Protocolo não encontrado nesta sessão.</Text>}
   </Screen>;
 }

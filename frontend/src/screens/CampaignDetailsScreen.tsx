@@ -5,7 +5,6 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '../components/AppText';
 import { Screen } from '../components/Screen';
-import { CampaignPix } from '../features/campaigns/CampaignPix';
 import { formatBrl, getCampaignProgress } from '../features/campaigns/formatCampaign';
 import { ShareButton } from '../features/sharing/ShareButton';
 import { campaignRepository } from '../services/campaignRepository';
@@ -68,7 +67,6 @@ export function CampaignDetailsScreen({ route }: Props) {
         <Text style={styles.noticeTitle}>Como apoiar</Text>
         <Text style={styles.noticeText}>Esta é uma campanha de demonstração. Confira os dados oficiais da ONG antes de fazer uma doação.</Text>
       </View>
-      <CampaignPix pixKey={campaign.pixKey} />
       <ShareButton title={`a campanha ${campaign.title}`} message={`Conheça a campanha ${campaign.title} do Gatos da Corte. ${campaign.description}`} />
     </Screen>
   );

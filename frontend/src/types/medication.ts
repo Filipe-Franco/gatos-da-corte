@@ -17,6 +17,7 @@ export interface MedicationRequestInput {
   urgency?: MedicationUrgency;
   pickupAvailability?: string;
   attachments: MedicationAttachment[];
+  consentPrivacy?: boolean;
 }
 
 export type MedicationUrgency = 'low' | 'medium' | 'high';

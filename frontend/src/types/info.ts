@@ -10,4 +10,6 @@ export interface InfoSection {
   title: string;
   body: string;
   actions?: InfoAction[];
+  position?: number;
+  published?: boolean;
 }

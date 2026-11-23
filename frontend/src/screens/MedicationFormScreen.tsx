@@ -5,16 +5,16 @@ import { AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, TextInputP
 
 import { Text, TextInput } from '../components/AppText';
 import { Screen } from '../components/Screen';
-import { AttachmentPicker } from '../features/medications/AttachmentPicker';
 import { MedicationFormErrors, MedicationFormValues, validateMedicationForm } from '../features/medications/validation';
+import { AttachmentPicker } from '../features/medications/AttachmentPicker';
 import { medicationRepository } from '../services/medicationRepository';
 import { ColorPalette, cardSurface, radius, spacing, typography, useColors, useThemedStyles } from '../theme';
-import { MedicationAttachment, MedicationUrgency } from '../types/medication';
+import { MedicationUrgency } from '../types/medication';
 import { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MedicationForm'>;
 type FieldProps = TextInputProps & { label: string; error?: string };
-type TextField = Exclude<keyof MedicationFormValues, 'attachments' | 'urgency'>;
+type TextField = Exclude<keyof MedicationFormValues, 'attachments' | 'urgency' | 'consentPrivacy'>;
 
 const urgencyOptions: Array<{ value: MedicationUrgency; label: string }> = [
   { value: 'low', label: 'Baixa' },
@@ -25,7 +25,7 @@ const urgencyOptions: Array<{ value: MedicationUrgency; label: string }> = [
 const initialValues: MedicationFormValues = {
   personName: '', personEmail: '', personPhoneWhatsApp: '',
   catName: '', catAge: '', requestReason: '', diagnosis: '', dosage: '',
-  urgency: null, pickupAvailability: '', attachments: [],
+  urgency: null, pickupAvailability: '', attachments: [], consentPrivacy: false,
 };
 
 function FormField({ label, error, multiline, ...props }: FieldProps) {
@@ -62,12 +62,6 @@ export function MedicationFormScreen({ navigation }: Props) {
     setSubmitError('');
   }
 
-  function updateAttachments(attachments: MedicationAttachment[]) {
-    setValues((current) => ({ ...current, attachments }));
-    setErrors((current) => ({ ...current, attachments: undefined }));
-    setSubmitError('');
-  }
-
   async function submit() {
     if (submitting) return;
     const result = validateMedicationForm(values);
@@ -83,7 +77,7 @@ export function MedicationFormScreen({ navigation }: Props) {
       const receipt = await medicationRepository.submit(result.input);
       navigation.replace('MedicationSuccess', receipt);
     } catch {
-      setSubmitError('Não foi possível concluir a simulação. Tente novamente.');
+      setSubmitError('Não foi possível enviar o pedido. Verifique os dados, arquivos e a conexão com a API.');
       setSubmitting(false);
     }
   }
@@ -92,12 +86,16 @@ export function MedicationFormScreen({ navigation }: Props) {
     <Screen withHeader>
       <Text style={styles.eyebrow}>CUIDADO COM OS GATOS</Text>
       <Text style={styles.title}>Solicitar medicamentos</Text>
-      <Text style={styles.helper}>Preencha os dados da pessoa e do felino. Todos os campos são opcionais nesta fase de testes.</Text>
+      <Text style={styles.helper}>Para testar, use apenas dados e arquivos fictícios. O pedido e os anexos serão gravados no servidor local.</Text>
 
       <View style={styles.notice}>
         <Ionicons name="information-circle-outline" size={22} color={colors.primaryDark} />
-        <Text style={styles.noticeText}>Este formulário é uma simulação. Os dados e anexos selecionados não serão enviados à ONG nesta fase.</Text>
+        <Text style={styles.noticeText}>Informe e-mail ou telefone, descreva o pedido e autorize o envio. Não use documentos reais neste ambiente de desenvolvimento.</Text>
       </View>
+
+      <Text style={styles.sectionTitle}>Receita ou exame (opcional)</Text>
+      <AttachmentPicker files={values.attachments} onChange={(attachments) => setValues((current) => ({ ...current, attachments }))} onError={(message) => setErrors((current) => ({ ...current, attachments: message || undefined }))} />
+      {errors.attachments ? <Text style={styles.error}>{errors.attachments}</Text> : null}
 
       <Text style={styles.sectionTitle}>Dados da pessoa</Text>
       <FormField label="Nome" value={values.personName} onChangeText={(value) => updateText('personName', value)} error={errors.personName} placeholder="Nome completo" autoComplete="name" textContentType="name" maxLength={160} />
@@ -129,13 +127,15 @@ export function MedicationFormScreen({ navigation }: Props) {
       <Text style={styles.sectionTitle}>Retirada de documentos</Text>
       <FormField label="Disponibilidade de retirada" value={values.pickupAvailability} onChangeText={(value) => updateText('pickupAvailability', value)} error={errors.pickupAvailability} placeholder="Ex.: dias úteis à tarde" maxLength={160} />
 
-      <Text style={styles.sectionTitle}>Anexos</Text>
-      <AttachmentPicker attachments={values.attachments} error={errors.attachments} onChange={updateAttachments} />
+      <Pressable onPress={() => setValues((current) => ({ ...current, consentPrivacy: !current.consentPrivacy }))} accessibilityRole="checkbox" accessibilityState={{ checked: values.consentPrivacy }} style={styles.consent}>
+        <Text style={styles.noticeText}>{values.consentPrivacy ? '☑' : '☐'} Autorizo o envio e armazenamento dos dados e anexos para este teste local.</Text>
+      </Pressable>
+      {errors.consentPrivacy ? <Text style={styles.error}>{errors.consentPrivacy}</Text> : null}
       {Object.values(errors).some(Boolean) ? <Text style={styles.errorSummary} accessibilityRole="alert">Revise os campos destacados antes de continuar.</Text> : null}
       {submitError ? <Text style={styles.errorSummary} accessibilityRole="alert">{submitError}</Text> : null}
 
       <Pressable style={[styles.button, submitting && styles.buttonDisabled]} onPress={submit} disabled={submitting} accessibilityRole="button">
-        {submitting ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.buttonText}>Simular solicitação</Text>}
+        {submitting ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.buttonText}>Enviar solicitação</Text>}
       </Pressable>
     </Screen>
   );
@@ -160,6 +160,7 @@ const createStyles = (colors: ColorPalette) => StyleSheet.create({
   inputError: { borderColor: colors.danger },
   error: { color: colors.dangerText, marginTop: spacing.xs },
   errorSummary: { color: colors.dangerText, fontWeight: '700', marginTop: spacing.lg },
+  consent: { padding: spacing.md, marginTop: spacing.lg, backgroundColor: colors.primarySoft, borderRadius: radius.md },
   button: { backgroundColor: colors.primary, borderRadius: radius.lg, minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: spacing.xl, marginBottom: spacing.xl },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: colors.onPrimary, fontWeight: '800' },

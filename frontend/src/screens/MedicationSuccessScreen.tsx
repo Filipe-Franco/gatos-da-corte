@@ -15,19 +15,19 @@ export function MedicationSuccessScreen({ route, navigation }: Props) {
   return (
     <Screen withHeader contentStyle={styles.content}>
       <View style={styles.successIcon}><Ionicons name="checkmark" size={38} color={colors.primaryDark} /></View>
-      <Text style={styles.title}>Simulação concluída</Text>
-      <Text style={styles.subtitle}>Protocolo demonstrativo gerado para esta solicitação.</Text>
+      <Text style={styles.title}>Solicitação registrada</Text>
+      <Text style={styles.subtitle}>O servidor local recebeu o pedido.</Text>
       <View style={styles.protocolCard}>
         <View style={styles.protocolHeading}>
           <Ionicons name="receipt-outline" size={20} color={colors.primaryDark} />
           <Text style={styles.protocolLabel}>NÚMERO DE PROTOCOLO</Text>
         </View>
         <Text style={styles.protocol} selectable>{route.params.protocol}</Text>
-        <Text style={styles.protocolHint}>{route.params.attachmentCount === 0 ? 'Nenhum arquivo foi anexado nesta simulação.' : `${route.params.attachmentCount} ${route.params.attachmentCount === 1 ? 'arquivo selecionado' : 'arquivos selecionados'} nesta simulação.`}</Text>
+        <Text style={styles.protocolHint}>{route.params.attachmentCount === 0 ? 'Nenhum arquivo anexado.' : `${route.params.attachmentCount} ${route.params.attachmentCount === 1 ? 'arquivo armazenado' : 'arquivos armazenados'}.`}</Text>
       </View>
       <View style={styles.notice}>
         <Ionicons name="information-circle-outline" size={22} color={colors.primaryDark} />
-        <Text style={styles.noticeText}>O protocolo é demonstrativo. Nenhum dado ou arquivo foi enviado à ONG. Quando o serviço estiver disponível, a equipe administrativa poderá acompanhar a solicitação pelo protocolo real.</Text>
+        <Text style={styles.noticeText}>Este é um teste no servidor local. Os dados foram gravados no banco e os anexos ficam em armazenamento privado. Não use dados pessoais reais.</Text>
       </View>
       <Pressable style={styles.button} onPress={() => navigation.navigate('MainTabs')} accessibilityRole="button">
         <Text style={styles.buttonText}>Voltar ao app</Text>

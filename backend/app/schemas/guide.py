@@ -19,7 +19,7 @@ def clean_text(value: object) -> str:
 
 
 class GuideSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
 
 class GuideCategoryFields(GuideSchema):

@@ -1,18 +1,19 @@
-# Entrega incremental do backend — 12/11/2026
+# Histórico da entrega incremental do backend
 
-## Incluído
+Este documento registrava a etapa de 12/11/2026. O estado **atual** em 23/11/2026 está em [MVP_STATUS.md](MVP_STATUS.md), [CRUD_STATUS.md](CRUD_STATUS.md) e [backend/README.md](../backend/README.md).
 
-- CRUD administrativo de fotos em `/api/v1/admin/cats/{catId}/photos`. São armazenados URL e metadados; upload de arquivo não está incluído.
-- CRUD administrativo de registros de saúde em `/api/v1/admin/cats/{catId}/health-records`. Os registros não são expostos publicamente.
-- PUT de substituição completa nos CRUDs de gatos, parceiros, campanhas, categorias e artigos do Guia, fotos e registros de saúde. Campos omitidos assumem os padrões do schema. PATCH continua parcial.
-- Adoção: PATCH de status valida transições, aceita `internalNotes` e registra histórico consultável em `/api/v1/admin/adoption-applications/{id}/history`. Não há PUT ou exclusão de solicitações.
-- Medicação: POST textual em `/api/v1/medication-requests`, administração com listagem, detalhe e PATCH de status em `/api/v1/admin/medication-requests`. Exige consentimento, um contato e detalhes do pedido. Não aceita anexos. Não há PUT ou exclusão de solicitações.
-- Rotas de medicação e adoção (públicas e administrativas) ficam disponíveis somente quando `APP_ENV=development`, até decidir retenção e políticas de dados e autenticação.
+## Evolução desde aquela etapa
 
-## Transições de atendimento
+- `0004` acrescentou histórico de adoção e medicação.
+- `0005` acrescentou publicações e informações institucionais.
+- `0006` acrescentou sessões administrativas e metadados dos anexos de medicação.
+- Os nove CRUDs completos estão ligados ao mobile pela API.
+- As rotas admin exigem Bearer em desenvolvimento; não são mais abertas sem autenticação.
+- Fotos têm upload JPEG/PNG; medicação aceita até três anexos PDF/JPEG/PNG no backend local.
+- O app ainda simula adoção. A API de adoção existe para desenvolvimento, mas não está ligada ao formulário mobile.
 
-`submitted -> under_review|cancelled`; `under_review -> needs_information|approved|rejected|cancelled`; `needs_information -> under_review|approved|rejected|cancelled`; `approved -> completed|cancelled`. Rejeitada, concluída e cancelada são finais.
+## Status de atendimento no backend
 
-## Aplicação de schema e itens adiados
+`submitted → under_review|cancelled`; `under_review → needs_information|approved|rejected|cancelled`; `needs_information → under_review|approved|rejected|cancelled`; `approved → completed|cancelled`. Rejeitada, concluída e cancelada são finais.
 
-Aplicar `alembic upgrade head` na pasta `backend/` para criar histórico de adoção e tabelas/enums de medicação. Ainda ficam para a próxima rodada: CRUD de publicações, API de seções informativas e autenticação real. As rotas administrativas sem autenticação não devem ser expostas em ambiente público.
+O backend continua restrito a testes locais com dados fictícios. Não exponha `APP_ENV=development` em rede pública.

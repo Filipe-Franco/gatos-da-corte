@@ -7,6 +7,7 @@ from app.models.entities import Cat, CatHealthRecord, CatPhoto
 from app.schemas.cat_admin_resources import (
     CatHealthRecordCreate, CatHealthRecordPatch, CatPhotoCreate, CatPhotoPatch,
 )
+from app.services.upload_service import cat_name_from_url, remove_file
 
 
 def cat_exists(db: Session, cat_id: UUID) -> bool:
@@ -37,6 +38,7 @@ def create_photo(db: Session, cat_id: UUID, payload: CatPhotoCreate) -> CatPhoto
 
 
 def update_photo(db: Session, photo: CatPhoto, payload: CatPhotoPatch) -> CatPhoto:
+    previous_url = photo.url
     updates = payload.model_dump(exclude_unset=True)
     if updates.get("is_cover") is True:
         db.execute(update(CatPhoto).where(CatPhoto.cat_id == photo.cat_id).values(is_cover=False))
@@ -44,22 +46,32 @@ def update_photo(db: Session, photo: CatPhoto, payload: CatPhotoPatch) -> CatPho
         setattr(photo, field, value)
     db.commit()
     db.refresh(photo)
+    old_name = cat_name_from_url(previous_url)
+    if old_name and photo.url != previous_url:
+        remove_file("cats", old_name)
     return photo
 
 
 def replace_photo(db: Session, photo: CatPhoto, payload: CatPhotoCreate) -> CatPhoto:
+    previous_url = photo.url
     if payload.is_cover:
         db.execute(update(CatPhoto).where(CatPhoto.cat_id == photo.cat_id).values(is_cover=False))
     for field, value in payload.model_dump().items():
         setattr(photo, field, value)
     db.commit()
     db.refresh(photo)
+    old_name = cat_name_from_url(previous_url)
+    if old_name and photo.url != previous_url:
+        remove_file("cats", old_name)
     return photo
 
 
 def delete_photo(db: Session, photo: CatPhoto) -> None:
+    old_name = cat_name_from_url(photo.url)
     db.delete(photo)
     db.commit()
+    if old_name:
+        remove_file("cats", old_name)
 
 
 def list_health_records(db: Session, cat_id: UUID, *, limit: int, offset: int):

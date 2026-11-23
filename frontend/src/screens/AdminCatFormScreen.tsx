@@ -1,16 +1,17 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
-import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import type { ImagePickerAsset } from 'expo-image-picker';
 
 import { Text } from '../components/AppText';
 import { Screen } from '../components/Screen';
 import { AdminCatFields } from '../features/admin/AdminCatFields';
-import { CatImage } from '../features/cats/CatImage';
 import { AdminButton, AdminFeedback } from '../features/admin/AdminUi';
 import { useUnsavedChanges } from '../features/admin/useUnsavedChanges';
-import { catRepository } from '../services/catRepository';
+import { catRepository, parseAgeLabel } from '../services/catRepository';
+import { catAdminRepository } from '../services/catAdminRepository';
 import { ColorPalette, radius, spacing, typography, useColors, useThemedStyles } from '../theme';
 import { CatDraft } from '../types/cat';
 import { AdminStackParamList } from '../types/navigation';
@@ -28,6 +29,7 @@ const emptyDraft: CatDraft = {
   castrated: false,
   vaccinated: false,
   traits: [],
+  published: true,
 };
 
 export function AdminCatFormScreen({ navigation, route }: Props) {
@@ -43,16 +45,16 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [pickingPhoto, setPickingPhoto] = useState(false);
   const [error, setError] = useState('');
+  const [pendingPhoto, setPendingPhoto] = useState<ImagePickerAsset | null>(null);
   const { imageUrl: _currentImage, ...draftFields } = draft;
   const { imageUrl: _initialImage, ...initialFields } = initialDraft;
-  const leaveAfterSave = useUnsavedChanges(JSON.stringify(draftFields) !== JSON.stringify(initialFields) || traitsText !== initialTraitsText || (!catId && Boolean(draft.imageUrl)));
+  const leaveAfterSave = useUnsavedChanges(JSON.stringify(draftFields) !== JSON.stringify(initialFields) || traitsText !== initialTraitsText || Boolean(pendingPhoto));
 
   useEffect(() => {
     if (!catId) return;
     let active = true;
-    catRepository.getById(catId).then((cat) => {
+    catRepository.getForAdminById(catId).then((cat) => {
       if (!active) return;
       if (!cat) setMissing(true);
       else {
@@ -67,7 +69,7 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
   useFocusEffect(useCallback(() => {
     if (!catId) return;
     let active = true;
-    catRepository.getById(catId).then((cat) => {
+    catRepository.getForAdminById(catId).then((cat) => {
       if (active && cat) setDraft((value) => ({ ...value, imageUrl: cat.imageUrl }));
     }).catch(() => { if (active) setError('Não foi possível atualizar a foto de capa.'); });
     return () => { active = false; };
@@ -86,6 +88,8 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
       setError('Preencha nome, idade exibida, descrição curta e história do gato.');
       return null;
     }
+    try { parseAgeLabel(input.ageLabel); }
+    catch { setError('Informe a idade como “2 anos” ou “8 meses”.'); return null; }
     setError('');
     return input;
   }
@@ -95,25 +99,45 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
     if (input) navigation.navigate('AdminPreview', { kind: 'cat', draft: input });
   }
 
-  async function selectPhoto() {
-    if (pickingPhoto || saving) return;
-    setPickingPhoto(true);
-    setError('');
+  async function choosePhoto() {
+    if (saving) return;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
-      if (!result.canceled && result.assets[0]) setDraft((value) => ({ ...value, imageUrl: result.assets[0].uri }));
-    } catch { setError('Não foi possível selecionar a foto. Tente novamente.'); }
-    finally { setPickingPhoto(false); }
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      if (asset.fileSize && asset.fileSize > 8 * 1024 * 1024) { setError('A foto deve ter até 8 MB.'); return; }
+      if (asset.width * asset.height > 20_000_000) { setError('A foto tem resolução grande demais.'); return; }
+      if (asset.mimeType && !['image/jpeg', 'image/png'].includes(asset.mimeType)) { setError('Escolha uma foto JPEG ou PNG.'); return; }
+      setError('');
+      if (!catId) { setPendingPhoto(asset); return; }
+      setSaving(true);
+      try {
+        await catAdminRepository.uploadPhoto(catId, asset, `Foto de ${draft.name || 'gato'}`);
+        const updated = await catRepository.getForAdminById(catId).catch(() => undefined);
+        if (updated) setDraft((current) => ({ ...current, imageUrl: updated.imageUrl }));
+      } catch { setError('Não foi possível enviar a foto. Verifique a conexão e tente novamente.'); }
+      finally { setSaving(false); }
+    } catch { setError('Não foi possível abrir as fotos do dispositivo.'); }
   }
 
   async function save() {
-    if (saving || pickingPhoto) return;
+    if (saving) return;
     const input = preparedDraft();
     if (!input) return;
     setSaving(true);
     try {
       if (catId) await catRepository.update(catId, input);
-      else await catRepository.create(input);
+      else {
+        const created = await catRepository.create(input);
+        setDraft(input); setInitialDraft(input); setInitialTraitsText(traitsText);
+        if (pendingPhoto) {
+          try { await catAdminRepository.uploadPhoto(created.id, pendingPhoto, `Foto de ${input.name}`); }
+          catch { Alert.alert('Gato cadastrado', 'A foto não foi enviada. Tente novamente em “Gerenciar fotos”.'); }
+        }
+        setPendingPhoto(null);
+        navigation.navigate('AdminCatPhotos', { catId: created.id });
+        return;
+      }
       leaveAfterSave();
     } catch {
       setError('Não foi possível salvar o gato. Tente novamente.');
@@ -124,7 +148,7 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
 
   function confirmRemove() {
     if (!catId) return;
-    Alert.alert('Remover gato?', 'A remoção será apenas nesta simulação. Gatos com protocolos de adoção nesta sessão não podem ser removidos.', [
+    Alert.alert('Remover gato?', 'Esta ação removerá o gato do banco local, incluindo fotos, registros de saúde e solicitações de adoção vinculadas.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Remover', style: 'destructive', onPress: () => { setSaving(true); catRepository.remove(catId).then(leaveAfterSave).catch(() => setError('Não foi possível remover. Confira se há protocolos de adoção vinculados.')).finally(() => setSaving(false)); } },
     ]);
@@ -134,32 +158,26 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
     <Screen withHeader>
       <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" style={styles.back}><Text style={styles.backText}>‹ Voltar para gatos</Text></Pressable>
       <Text style={styles.title}>{catId ? 'Editar gato' : 'Cadastrar gato'}</Text>
-      <Text style={styles.subtitle}>Alterações locais de demonstração. Os dados reiniciam ao fechar o app.</Text>
+      <Text style={styles.subtitle}>As alterações são salvas na API e permanecem no banco local.</Text>
       {loading ? <ActivityIndicator color={colors.primary} accessibilityLabel="Carregando gato" /> : loadError ? <AdminFeedback message="Não foi possível carregar o gato." onRetry={() => { setLoading(true); setLoadError(false); setReload((value) => value + 1); }} /> : missing ? (
         <Text style={styles.error}>Gato não encontrado.</Text>
       ) : (
         <View>
+          <AdminButton label={catId ? 'Enviar foto do dispositivo' : 'Escolher foto para enviar ao cadastrar'} onPress={() => { void choosePhoto(); }} busy={saving} />
+          {pendingPhoto && !catId ? <Text style={styles.note}>Foto selecionada: {pendingPhoto.fileName || 'imagem do dispositivo'}. Será enviada ao cadastrar o gato.</Text> : null}
           {catId ? <>
             <AdminButton label="Gerenciar fotos" onPress={() => navigation.navigate('AdminCatPhotos', { catId })} />
             <AdminButton label="Registros de saúde" onPress={() => navigation.navigate('AdminCatHealth', { catId })} />
           </> : null}
-          {!catId ? <View style={styles.photoSection}>
-            <Text style={styles.photoTitle}>Foto de capa (opcional)</Text>
-            <Text style={styles.note}>Selecione uma imagem da galeria para visualizar o cadastro. Ela ficará apenas nesta sessão.</Text>
-            <AdminButton label="Selecionar foto da galeria" onPress={selectPhoto} busy={pickingPhoto} />
-            {draft.imageUrl ? <>
-              <CatImage cat={{ ...draft, id: 'preview', name: draft.name || 'gato' }} style={styles.photoPreview} iconSize={36} />
-              <AdminButton label="Remover foto selecionada" onPress={() => setDraft((value) => ({ ...value, imageUrl: undefined }))} />
-            </> : null}
-          </View> : null}
+          {!catId ? <Text style={styles.note}>A foto é opcional. Depois de cadastrar, você também poderá gerenciar as fotos do gato.</Text> : null}
           <AdminCatFields draft={draft} traitsText={traitsText} onChange={(patch) => setDraft((value) => ({ ...value, ...patch }))} onTraitsChange={setTraitsText} />
-          {catId ? <Text style={styles.note}>A foto atual é preservada. Use “Gerenciar fotos” para trocar a capa ou adicionar outras imagens.</Text> : <Text style={styles.note}>Depois de cadastrar, use “Gerenciar fotos” para adicionar outras imagens.</Text>}
+          {catId ? <Text style={styles.note}>A foto atual é preservada. Use “Gerenciar fotos” para trocar a capa ou adicionar outras imagens.</Text> : null}
           {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-          <AdminButton label="Prévia antes de salvar" onPress={preview} busy={saving || pickingPhoto} />
-          <Pressable style={[styles.save, (saving || pickingPhoto) && styles.disabled]} onPress={save} disabled={saving || pickingPhoto} accessibilityRole="button">
+          <AdminButton label="Prévia antes de salvar" onPress={preview} busy={saving} />
+          <Pressable style={[styles.save, saving && styles.disabled]} onPress={save} disabled={saving} accessibilityRole="button">
             {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.saveText}>{catId ? 'Salvar alterações' : 'Cadastrar gato'}</Text>}
           </Pressable>
-          {catId ? <AdminButton label="Remover da simulação" onPress={confirmRemove} busy={saving} destructive /> : null}
+          {catId ? <AdminButton label="Remover do banco local" onPress={confirmRemove} busy={saving} destructive /> : null}
         </View>
       )}
     </Screen>
@@ -172,9 +190,6 @@ const createStyles = (colors: ColorPalette) => StyleSheet.create({
   title: { color: colors.text, fontSize: typography.title, fontWeight: '800' },
   subtitle: { color: colors.textMuted, lineHeight: 21, marginTop: spacing.xs, marginBottom: spacing.xl },
   note: { color: colors.textMuted, fontSize: typography.caption, lineHeight: 18, marginBottom: spacing.lg },
-  photoSection: { marginBottom: spacing.lg },
-  photoTitle: { color: colors.text, fontWeight: '800', fontSize: typography.subheading, marginBottom: spacing.sm },
-  photoPreview: { width: '100%', height: 180, borderRadius: radius.md, marginBottom: spacing.md },
   error: { color: colors.dangerText, marginBottom: spacing.md, lineHeight: 20 },
   save: { minHeight: 50, backgroundColor: colors.primary, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xl },
   saveText: { color: colors.onPrimary, fontWeight: '800' },

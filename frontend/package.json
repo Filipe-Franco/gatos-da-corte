@@ -9,7 +9,10 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test:mocks": "node scripts/verify-mock-cruds.cjs"
+    "test:mocks": "node scripts/verify-mock-cruds.cjs",
+    "test:campaign-api": "node scripts/verify-campaign-api.cjs",
+    "test:remaining-cruds-api": "node scripts/verify-remaining-cruds-api.cjs",
+    "test:content-api": "node scripts/verify-content-api.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

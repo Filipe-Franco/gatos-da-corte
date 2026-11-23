@@ -28,6 +28,13 @@ class Admin(UUIDPrimaryKey, UpdatedTimestamps, Base):
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
+class AdminSession(UUIDPrimaryKey, Base):
+    __tablename__ = "admin_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    admin_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), ForeignKey("admins.id", ondelete="CASCADE"), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
 class Cat(UUIDPrimaryKey, UpdatedTimestamps, Base):
     __tablename__ = "cats"
     __table_args__ = (CheckConstraint("sex IN ('female', 'male')"), CheckConstraint("approximate_age_months >= 0"), Index("idx_cats_public_listing", "published", "adoption_status", "care_status"))
@@ -112,6 +119,14 @@ class MedicationRequest(UUIDPrimaryKey, UpdatedTimestamps, Base):
     internal_notes: Mapped[str | None] = mapped_column(Text)
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
+class MedicationAttachment(UUIDPrimaryKey, CreatedAt, Base):
+    __tablename__ = "medication_attachments"
+    request_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), ForeignKey("medication_requests.id", ondelete="CASCADE"), nullable=False)
+    stored_name: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
+    original_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+
 class Campaign(UUIDPrimaryKey, UpdatedTimestamps, Base):
     __tablename__ = "campaigns"
     __table_args__ = (CheckConstraint("goal_cents >= 0"), CheckConstraint("raised_cents >= 0"), CheckConstraint("ends_on IS NULL OR starts_on IS NULL OR ends_on >= starts_on"))
@@ -162,3 +177,19 @@ class PartnerSocial(UUIDPrimaryKey, Base):
     url: Mapped[str | None] = mapped_column(Text)
     position: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     partner: Mapped[Partner] = relationship(back_populates="socials")
+
+class Publication(UUIDPrimaryKey, UpdatedTimestamps, Base):
+    __tablename__ = "publications"
+    __table_args__ = (CheckConstraint("status IN ('draft', 'published')"), Index("idx_publications_status_created", "status", "created_at"))
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'draft'"))
+
+class InfoSection(UpdatedTimestamps, Base):
+    __tablename__ = "info_sections"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    actions: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    position: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    published: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))

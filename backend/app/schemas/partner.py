@@ -12,7 +12,7 @@ def to_camel(value: str) -> str:
 
 
 class PartnerSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
 
 def require_text(value: object) -> str:

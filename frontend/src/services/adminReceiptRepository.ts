@@ -4,13 +4,18 @@ import { medicationRepository } from './medicationRepository';
 import { getAdminReceiptExample } from '../mocks/adminReceiptExamples';
 import { mockAdminDemoSubmissions } from '../mocks/adminDemoSubmissions';
 import { mockAdminReceiptStatuses } from '../mocks/adminReceiptStatuses';
+import { mockCats } from '../mocks/cats';
 import { AdminReceiptItem, ReceiptKind, ReceiptStatus } from '../types/adminReceipt';
+import { apiRequest } from './apiClient';
 
 export type { AdminReceiptItem, ReceiptKind } from '../types/adminReceipt';
 
 const housingNames = { house: 'Casa', apartment: 'Apartamento', other: 'Outro' };
 const urgencyNames = { low: 'Baixa', medium: 'Média', high: 'Alta' };
 const shown = (value?: string) => value?.trim() || 'Não informado';
+type ApiMedication = { id: string; protocol: string; status: string; personName: string | null; personEmail: string | null; personPhoneWhatsApp: string | null; catName: string | null; catAge: string | null; requestReason: string | null; diagnosis: string | null; dosage: string | null; urgency: 'low' | 'medium' | 'high' | null; pickupAvailability: string | null };
+type ApiAttachment = { id: string; name: string; mimeType: string; sizeBytes: number };
+const medicationStatus = (status: string): ReceiptStatus => status === 'under_review' || status === 'needs_information' ? 'in_review' : status === 'approved' || status === 'completed' ? 'approved' : status === 'rejected' || status === 'cancelled' ? 'rejected' : 'pending';
 
 function demoItem(kind: ReceiptKind, protocol: string, catName?: string): AdminReceiptItem | undefined {
   const demo = mockAdminDemoSubmissions.find(protocol);
@@ -54,21 +59,20 @@ function demoItem(kind: ReceiptKind, protocol: string, catName?: string): AdminR
 export const receiptRepository = {
   async list(kind: ReceiptKind): Promise<AdminReceiptItem[]> {
     if (kind === 'medication') {
-      const receipts = await medicationRepository.listReceipts();
-      const items: AdminReceiptItem[] = receipts.map((item) => demoItem(kind, item.protocol) ?? ({
-        protocol: item.protocol, kind, source: 'session', status: mockAdminReceiptStatuses.get(kind, item.protocol),
-        summary: `${item.attachmentCount} ${item.attachmentCount === 1 ? 'anexo selecionado' : 'anexos selecionados'}`,
-        sections: [{ title: 'Resumo da simulação', fields: [
-          { label: 'Anexos selecionados', value: String(item.attachmentCount) },
-          { label: 'Dados do pedido', value: 'Não armazenados nesta fase' },
-          { label: 'Arquivos', value: 'Não armazenados nem enviados' },
-        ] }],
+      const page = await apiRequest<{ items: ApiMedication[] }>('/admin/medication-requests?limit=100');
+      return Promise.all(page.items.map(async (item): Promise<AdminReceiptItem> => {
+        const files = await apiRequest<ApiAttachment[]>(`/admin/medication-requests/${item.id}/attachments`);
+        return { protocol: item.protocol, kind, source: 'session', status: medicationStatus(item.status),
+          summary: `${shown(item.personName ?? undefined)} · ${shown(item.catName ?? undefined)}`,
+          sections: [
+            { title: 'Pessoa', fields: [{ label: 'Nome', value: shown(item.personName ?? undefined) }, { label: 'E-mail', value: shown(item.personEmail ?? undefined) }, { label: 'Telefone', value: shown(item.personPhoneWhatsApp ?? undefined) }] },
+            { title: 'Felino e pedido', fields: [{ label: 'Gato', value: shown(item.catName ?? undefined) }, { label: 'Idade', value: shown(item.catAge ?? undefined) }, { label: 'Motivo', value: shown(item.requestReason ?? undefined) }, { label: 'Diagnóstico', value: shown(item.diagnosis ?? undefined) }, { label: 'Dosagem', value: shown(item.dosage ?? undefined) }, { label: 'Urgência', value: item.urgency ? urgencyNames[item.urgency] : 'Não informada' }] },
+            { title: 'Retirada e anexos', fields: [{ label: 'Disponibilidade', value: shown(item.pickupAvailability ?? undefined) }, { label: 'Anexos armazenados', value: String(files.length) }, { label: 'Arquivos', value: files.map((file) => `${file.name} (${Math.ceil(file.sizeBytes / 1024)} KB)`).join(', ') || 'Nenhum' }] },
+          ] };
       }));
-      const example = getAdminReceiptExample(kind);
-      return [...items, { ...example, status: mockAdminReceiptStatuses.get(kind, example.protocol) }];
     }
     const [receipts, cats] = await Promise.all([adoptionRepository.listReceipts(), catRepository.list()]);
-    const names = new Map(cats.map((cat) => [cat.id, cat.name]));
+    const names = new Map([...mockCats, ...cats].map((cat) => [cat.id, cat.name]));
     const items: AdminReceiptItem[] = receipts.map((item) => demoItem(kind, item.protocol, names.get(item.catId)) ?? ({
       protocol: item.protocol, kind, source: 'session', status: mockAdminReceiptStatuses.get(kind, item.protocol),
       summary: `Gato: ${names.get(item.catId) ?? item.catId}`,
@@ -82,6 +86,13 @@ export const receiptRepository = {
     return [...items, { ...example, status: mockAdminReceiptStatuses.get(kind, example.protocol) }];
   },
   async updateStatus(kind: ReceiptKind, protocol: string, status: ReceiptStatus): Promise<void> {
+    if (kind === 'medication') {
+      const page = await apiRequest<{ items: ApiMedication[] }>('/admin/medication-requests?limit=100');
+      const item = page.items.find((row) => row.protocol === protocol);
+      if (!item) throw new Error('RECEIPT_NOT_FOUND');
+      await apiRequest(`/admin/medication-requests/${item.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: { pending: 'submitted', in_review: 'under_review', approved: 'approved', rejected: 'rejected' }[status] }) });
+      return;
+    }
     const items = await receiptRepository.list(kind);
     if (!items.some((item) => item.protocol === protocol)) throw new Error('RECEIPT_NOT_FOUND');
     mockAdminReceiptStatuses.set(kind, protocol, status);
@@ -96,7 +107,7 @@ export const receiptRepository = {
       mockAdminDemoSubmissions.add({ kind, protocol: receipt.protocol, input });
       return receipt.protocol;
     }
-    const input = mockAdminDemoSubmissions.medicationInput();
+    const input = { ...mockAdminDemoSubmissions.medicationInput(), attachments: [], consentPrivacy: true };
     const receipt = await medicationRepository.submit(input);
     mockAdminDemoSubmissions.add({ kind, protocol: receipt.protocol, input });
     return receipt.protocol;

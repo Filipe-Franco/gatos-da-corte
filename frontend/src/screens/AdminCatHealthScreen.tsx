@@ -49,7 +49,7 @@ export function AdminCatHealthScreen({ navigation, route }: Props) {
     setLoading(true);
     setLoadError(false);
     setError('');
-    Promise.all([catRepository.getById(catId), catAdminRepository.listRecords(catId)])
+    Promise.all([catRepository.getForAdminById(catId), catAdminRepository.listRecords(catId)])
       .then(([cat, records]) => { if (active) { setCatName(cat?.name ?? ''); setItems(records); } })
       .catch(() => { if (active) setLoadError(true); })
       .finally(() => { if (active) setLoading(false); });
@@ -72,7 +72,7 @@ export function AdminCatHealthScreen({ navigation, route }: Props) {
     finally { setBusy(false); }
   }
   function confirmRemove(id: string) {
-    Alert.alert('Remover registro?', 'A remoção será apenas nesta simulação.', [
+    Alert.alert('Remover registro?', 'O registro será removido do banco local.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Remover', style: 'destructive', onPress: () => { catAdminRepository.removeRecord(catId, id).then(() => { if (editingId === id) reset(); setReload((value) => value + 1); }).catch(() => setError('Não foi possível remover o registro.')); } },
     ]);
@@ -80,9 +80,9 @@ export function AdminCatHealthScreen({ navigation, route }: Props) {
 
   return <Screen withHeader>
     <AdminHeading title="Registros de saúde" subtitle={catName} onBack={() => navigation.goBack()} />
-    <AdminNotice>Registros locais para testar o cadastro. Não representam prontuário real nem aparecem no perfil público nesta fase.</AdminNotice>
+    <AdminNotice>Os registros são salvos no banco local e não aparecem no perfil público.</AdminNotice>
     {loading ? <ActivityIndicator color={colors.primary} /> : loadError ? <AdminFeedback message="Não foi possível carregar os registros." onRetry={() => setReload((value) => value + 1)} /> : !catName ? <Text>Gato não encontrado.</Text> : <>
-      {items.length === 0 ? <Text style={styles.muted}>Nenhum registro nesta sessão.</Text> : items.map((item) => <View key={item.id} style={styles.card}>
+      {items.length === 0 ? <Text style={styles.muted}>Nenhum registro cadastrado.</Text> : items.map((item) => <View key={item.id} style={styles.card}>
         <Text style={styles.title}>{item.title}</Text>
         <Text style={styles.muted}>{item.recordType}{item.occurredOn ? ` · ${item.occurredOn}` : ''}</Text>
         {item.notes ? <Text style={styles.notes}>{item.notes}</Text> : null}

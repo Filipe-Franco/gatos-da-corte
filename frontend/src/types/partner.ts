@@ -14,4 +14,6 @@ export interface Partner {
   description: string;
   socials: PartnerSocial[];
   isDemo?: boolean;
+  position?: number;
+  published?: boolean;
 }

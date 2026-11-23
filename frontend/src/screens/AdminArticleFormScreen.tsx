@@ -6,14 +6,14 @@ import { Text } from '../components/AppText';
 import { Screen } from '../components/Screen';
 import { AdminButton, AdminChoices, AdminFeedback, AdminField, AdminHeading } from '../features/admin/AdminUi';
 import { useUnsavedChanges } from '../features/admin/useUnsavedChanges';
-import { guideRepository } from '../services/guideRepository';
+import { guideRepository, guideSlug } from '../services/guideRepository';
 import { ColorPalette, spacing, useColors, useThemedStyles } from '../theme';
 import { GuideArticle, GuideCategory } from '../types/guide';
 import { AdminStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminArticleForm'>;
 type Draft = Omit<GuideArticle, 'id'>;
-const blank: Draft = { categoryId: '', title: '', summary: '', body: '' };
+const blank: Draft = { categoryId: '', title: '', slug: '', summary: '', body: '', referencesText: '', published: false };
 
 export function AdminArticleFormScreen({ navigation, route }: Props) {
   const colors = useColors();
@@ -33,13 +33,13 @@ export function AdminArticleFormScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([guideRepository.listCategories(), id ? guideRepository.getArticleById(id) : Promise.resolve(undefined)])
+    Promise.all([guideRepository.listCategoriesForAdmin(), id ? guideRepository.getArticleForAdminById(id) : Promise.resolve(undefined)])
       .then(([groups, article]) => {
         if (!active) return;
         setCategories(groups);
         if (id && !article) setMissing(true);
         else if (article) {
-          const loaded = { categoryId: article.categoryId, title: article.title, summary: article.summary, body: article.body };
+          const loaded = { categoryId: article.categoryId, title: article.title, slug: article.slug, summary: article.summary, body: article.body, referencesText: article.referencesText, published: article.published };
           setDraft(loaded); setInitialDraft(loaded);
         } else if (groups.length) {
           const loaded = { ...blank, categoryId: groups[0].id };
@@ -54,8 +54,10 @@ export function AdminArticleFormScreen({ navigation, route }: Props) {
     if (!draft.title.trim() || !draft.body.trim() || !categories.some((item) => item.id === draft.categoryId)) {
       setError('Informe título, conteúdo e uma categoria válida.'); return null;
     }
+    const slug = draft.slug?.trim() || guideSlug(draft.title);
+    if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) { setError('Use um slug com letras minúsculas, números e hífens.'); return null; }
     setError('');
-    return { categoryId: draft.categoryId, title: draft.title.trim(), summary: draft.summary.trim(), body: draft.body.trim() };
+    return { categoryId: draft.categoryId, title: draft.title.trim(), slug, summary: draft.summary.trim(), body: draft.body.trim(), referencesText: draft.referencesText?.trim() || '', published: draft.published ?? false };
   }
 
   function preview() {
@@ -78,7 +80,7 @@ export function AdminArticleFormScreen({ navigation, route }: Props) {
 
   function confirmRemove() {
     if (!id) return;
-    Alert.alert('Remover artigo?', 'A remoção será apenas nesta simulação.', [
+    Alert.alert('Remover artigo?', 'O artigo será excluído da API local.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Remover', style: 'destructive', onPress: () => { setBusy(true); guideRepository.removeArticle(id).then(leaveAfterSave).catch(() => setError('Não foi possível remover o artigo.')).finally(() => setBusy(false)); } },
     ]);
@@ -89,12 +91,15 @@ export function AdminArticleFormScreen({ navigation, route }: Props) {
     {loading ? <ActivityIndicator color={colors.primary} /> : loadError ? <AdminFeedback message="Não foi possível carregar o artigo." onRetry={() => { setLoading(true); setLoadError(false); setReload((value) => value + 1); }} /> : missing ? <Text>Artigo não encontrado.</Text> : <>
       {categories.length ? <AdminChoices label="Categoria *" value={draft.categoryId} options={categories.map((item) => ({ value: item.id, label: item.name }))} onChange={(categoryId) => change({ categoryId })} /> : <Text style={styles.error}>Cadastre uma categoria antes de criar artigos.</Text>}
       <AdminField label="Título *" value={draft.title} onChangeText={(title) => change({ title })} maxLength={180} />
+      <AdminField label="Slug" value={draft.slug ?? ''} onChangeText={(slug) => change({ slug })} maxLength={200} hint="Em branco, será gerado a partir do título." />
       <AdminField label="Resumo" value={draft.summary} onChangeText={(summary) => change({ summary })} maxLength={320} multiline />
       <AdminField label="Conteúdo *" value={draft.body} onChangeText={(body) => change({ body })} multiline />
+      <AdminField label="Referências" value={draft.referencesText ?? ''} onChangeText={(referencesText) => change({ referencesText })} multiline />
+      <AdminChoices label="Visibilidade" value={draft.published ? 'published' : 'draft'} options={[{ value: 'draft', label: 'Rascunho' }, { value: 'published', label: 'Publicado' }]} onChange={(value) => change({ published: value === 'published' })} />
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
       <AdminButton label="Prévia antes de salvar" onPress={preview} busy={busy} />
       <AdminButton label="Salvar artigo" onPress={save} busy={busy} />
-      {id ? <AdminButton label="Remover da simulação" onPress={confirmRemove} busy={busy} destructive /> : null}
+      {id ? <AdminButton label="Remover artigo" onPress={confirmRemove} busy={busy} destructive /> : null}
     </>}
   </Screen>;
 }

@@ -61,10 +61,10 @@ export function PartnersScreen() {
       <Text style={styles.title}>Nossos parceiros</Text>
       <Text style={styles.subtitle}>Conheça quem contribui com o cuidado e a adoção responsável dos gatos.</Text>
 
-      {partners.some((partner) => partner.isDemo) ? (
+      {partners.length > 0 ? (
         <View style={styles.notice}>
           <Ionicons name="information-circle-outline" size={22} color={colors.primaryDark} />
-          <Text style={styles.noticeText}>Parceiros e perfis abaixo são exemplos de layout. A ONG ainda precisa confirmar os nomes e links oficiais.</Text>
+          <Text style={styles.noticeText}>Os dados de parceiros deste ambiente são demonstrativos. Confirme nomes e links oficiais com a ONG.</Text>
         </View>
       ) : null}
 

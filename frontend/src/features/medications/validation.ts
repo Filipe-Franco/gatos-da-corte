@@ -15,6 +15,7 @@ export interface MedicationFormValues {
   urgency: MedicationUrgency | null;
   pickupAvailability: string;
   attachments: MedicationAttachment[];
+  consentPrivacy: boolean;
 }
 
 export type MedicationFormErrors = Partial<Record<keyof MedicationFormValues, string>>;
@@ -45,6 +46,10 @@ export function validateMedicationForm(values: MedicationFormValues): Validation
   if (dosage.length > 160) errors.dosage = 'Use até 160 caracteres.';
   if (pickupAvailability.length > 160) errors.pickupAvailability = 'Use até 160 caracteres.';
   if (values.attachments.length > MAX_ATTACHMENTS) errors.attachments = `Selecione até ${MAX_ATTACHMENTS} arquivos.`;
+  if (values.attachments.some((file) => file.size && file.size > MAX_ATTACHMENT_SIZE)) errors.attachments = 'Cada arquivo deve ter até 10 MB.';
+  if (!personEmail && !personPhoneWhatsApp) errors.personEmail = 'Informe e-mail ou telefone para contato.';
+  if (!requestReason && !diagnosis && !dosage) errors.requestReason = 'Descreva o motivo, diagnóstico ou dosagem.';
+  if (!values.consentPrivacy) errors.consentPrivacy = 'Aceite o envio dos dados para continuar.';
 
   if (Object.keys(errors).length > 0) return { valid: false, errors };
 
@@ -62,6 +67,7 @@ export function validateMedicationForm(values: MedicationFormValues): Validation
       ...(values.urgency ? { urgency: values.urgency } : {}),
       ...(pickupAvailability ? { pickupAvailability } : {}),
       attachments: values.attachments,
+      consentPrivacy: true,
     },
   };
 }

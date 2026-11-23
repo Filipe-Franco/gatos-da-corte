@@ -1,35 +1,21 @@
-# Comece aqui - Codex
+# Comece aqui — Gatos da Corte
 
-Voce esta trabalhando no **Gatos da Corte V2**.
+O V2 é uma implementação React Native/Expo independente do protótipo web. Trabalhe na branch indicada pelo usuário e preserve alterações locais; não faça commit ou push sem pedido explícito.
 
-## Contexto
+## Leia antes de editar
 
-O projeto anterior foi um prototipo React Web gerado pelo Figma Make. O V2 e uma reimplementacao limpa em React Native + TypeScript, usando o prototipo apenas como referencia visual e funcional.
+1. [AGENTS.md](AGENTS.md): regras de arquitetura e escopo original.
+2. [docs/MVP_STATUS.md](docs/MVP_STATUS.md): estado atual e pendências.
+3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [backend/README.md](backend/README.md) e [frontend/README.md](frontend/README.md).
 
-## Arquitetura escolhida
+## Arquitetura atual
 
 ```text
-React Native (Expo)
-       |
-       | REST/JSON (futuro)
-       v
-FastAPI (Python)
-       |
-       v
-PostgreSQL
+React Native/Expo → frontend/src/services → FastAPI (/api/v1) → SQLAlchemy → PostgreSQL
 ```
 
-Nesta fase, o frontend usa mocks locais.
+Os nove CRUDs completos já usam a API. Dados de demonstração restantes ficam em `frontend/src/mocks`; adoção no mobile continua simulada. Administração usa Bearer em desenvolvimento. Fotos de gatos e anexos de medicação têm upload local. O SQL de `backend/sql/schema.sql` é histórico; migrations Alembic são a fonte para criar/atualizar o banco.
 
-## Primeira tarefa sugerida
+## Validação
 
-1. Rode o app e confirme que a navegacao funciona.
-2. Revise `src/theme` e padronize todos os componentes com esses tokens.
-3. Trabalhe primeiro na Home e na lista de gatos.
-4. Em seguida refine o perfil do gato.
-5. Depois implemente o formulario de adocao com validacao local.
-6. So depois substitua mocks por services HTTP quando a API existir.
-
-## Prompt sugerido para a primeira sessao
-
-> Analise este repositorio antes de modificar arquivos. Preserve a arquitetura existente. O frontend e React Native + TypeScript com Expo e React Navigation. Os dados ainda sao mocks locais. Nao implemente backend e nao conecte PostgreSQL ao app. Primeiro execute uma revisao da estrutura, identifique problemas pequenos de build/tipagem e proponha um plano incremental. Depois implemente apenas a primeira tarefa aprovada.
+Antes de concluir mudanças de código, execute `npm run typecheck` no frontend e os testes de API pertinentes no backend com dados fictícios. Não leia nem publique `.env`, tokens, hashes ou arquivos em `backend/storage`. Confira `git status` e `git diff --check`.

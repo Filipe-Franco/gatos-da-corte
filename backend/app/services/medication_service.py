@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models.entities import MedicationRequest
+from app.models.entities import MedicationAttachment, MedicationRequest
 from app.models.enums import MedicationStatus
 from app.schemas.medication import MedicationRequestCreate
 
@@ -22,6 +22,19 @@ def create_request(db: Session, payload: MedicationRequestCreate) -> MedicationR
     protocol = f"MED-{secrets.token_urlsafe(18)}"
     item = MedicationRequest(protocol=protocol, **payload.model_dump(exclude={"consent_privacy"}), consent_privacy=True)
     db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def create_request_with_attachments(db: Session, payload: MedicationRequestCreate, files: list[tuple[str, str, str, int]]) -> MedicationRequest:
+    protocol = f"MED-{secrets.token_urlsafe(18)}"
+    item = MedicationRequest(protocol=protocol, **payload.model_dump(exclude={"consent_privacy"}), consent_privacy=True)
+    db.add(item)
+    db.flush()
+    for stored_name, original_name, mime_type, size_bytes in files:
+        db.add(MedicationAttachment(request_id=item.id, stored_name=stored_name,
+                                    original_name=original_name, mime_type=mime_type, size_bytes=size_bytes))
     db.commit()
     db.refresh(item)
     return item

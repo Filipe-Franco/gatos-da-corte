@@ -103,7 +103,7 @@ export function AdoptionFormScreen({ route, navigation }: Props) {
   return (
     <Screen withHeader>
       <Text style={styles.title}>Interesse em adotar {cat.name}</Text>
-      <Text style={styles.helper}>Preencha seus dados para simular uma manifestação de interesse. Nenhum dado será enviado à ONG nesta fase.</Text>
+      <Text style={styles.helper}>Use apenas dados fictícios para simular uma manifestação de interesse. Nenhum dado será enviado à ONG ou salvo no banco nesta fase.</Text>
 
       <FormField label="Nome completo *" value={values.name} onChangeText={(value) => updateText('name', value)} error={errors.name} placeholder="Seu nome" autoComplete="name" textContentType="name" maxLength={160} />
       <FormField label="Telefone com DDD *" value={values.phone} onChangeText={(value) => updateText('phone', value)} error={errors.phone} placeholder="(00) 00000-0000" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={40} />
