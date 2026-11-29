@@ -1,6 +1,6 @@
 import { CatHealthRecord, CatHealthRecordDraft, CatPhoto, CatPhotoDraft } from '../types/catAdmin';
 import { apiListAll, apiRequest } from './apiClient';
-import type { ImagePickerAsset } from 'expo-image-picker';
+import type { CatPhotoFile } from '../features/cats/pickCatPhoto';
 
 interface ApiPhoto {
   id: string;
@@ -47,9 +47,9 @@ function toHealth(draft: CatHealthRecordDraft) {
 }
 
 export const catAdminRepository = {
-  async uploadPhoto(catId: string, asset: ImagePickerAsset, altText: string): Promise<CatPhoto> {
+  async uploadPhoto(catId: string, asset: CatPhotoFile, altText: string): Promise<CatPhoto> {
     const body = new FormData();
-    body.append('file', { uri: asset.uri, name: asset.fileName || 'foto.jpg', type: asset.mimeType || 'image/jpeg' } as unknown as Blob);
+    body.append('file', asset.file, asset.name);
     body.append('alt_text', altText.trim());
     return fromPhoto(await apiRequest<ApiPhoto>(`/admin/cats/${catId}/photos/upload`, { method: 'POST', body }));
   },
@@ -80,6 +80,7 @@ export const catAdminRepository = {
   async removePhoto(catId: string, id: string): Promise<void> {
     const photos = await this.listPhotos(catId);
     await apiRequest<void>(`/admin/cats/${catId}/photos/${id}`, { method: 'DELETE' });
+    // Ao remover a capa, escolhemos outra foto para não deixar o perfil sem destaque.
     if (photos.find((photo) => photo.id === id)?.isCover) {
       const next = photos.find((photo) => photo.id !== id);
       if (next) await this.setCover(catId, next.id);

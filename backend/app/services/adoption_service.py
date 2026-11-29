@@ -11,14 +11,14 @@ from app.schemas.adoption import AdoptionApplicationCreate
 
 
 def create_application(db: Session, payload: AdoptionApplicationCreate) -> AdoptionApplication:
-    # Lock the cat row while checking availability to avoid accepting simultaneous requests
-    # after the cat has already moved out of the available state.
+    # O bloqueio evita aceitar um pedido enquanto o status do gato muda em outra transação.
     cat = db.scalar(select(Cat).where(Cat.id == payload.cat_id, Cat.published.is_(True)).with_for_update())
     if cat is None:
         raise LookupError("Cat not found")
     if cat.adoption_status != AdoptionStatus.AVAILABLE:
         raise ValueError("Cat is not available for adoption")
 
+    # As respostas opcionais ficam em JSONB; contato e consentimento têm colunas próprias.
     answers = {
         key: value
         for key, value in {
@@ -46,6 +46,7 @@ def create_application(db: Session, payload: AdoptionApplicationCreate) -> Adopt
         consent_privacy=True,
         status=ApplicationStatus.SUBMITTED,
     )
+    # Pedido e primeiro evento do histórico são gravados na mesma transação.
     db.add(application)
     db.flush()
     db.add(AdoptionApplicationStatusHistory(
@@ -83,6 +84,7 @@ def get_application(db: Session, application_id: UUID) -> AdoptionApplication | 
     return db.get(AdoptionApplication, application_id)
 
 
+# A análise só começa após "submitted"; estados finais não podem ser reabertos.
 ALLOWED_TRANSITIONS = {
     ApplicationStatus.SUBMITTED: {ApplicationStatus.UNDER_REVIEW, ApplicationStatus.CANCELLED},
     ApplicationStatus.UNDER_REVIEW: {ApplicationStatus.NEEDS_INFORMATION, ApplicationStatus.APPROVED, ApplicationStatus.REJECTED, ApplicationStatus.CANCELLED},
@@ -96,6 +98,7 @@ def update_application_status(
     db: Session, application: AdoptionApplication, new_status: ApplicationStatus,
     internal_notes: str | None,
 ) -> AdoptionApplication:
+    # Bloqueia o registro para validar a transição contra o estado mais recente no banco.
     application = db.scalar(select(AdoptionApplication).where(AdoptionApplication.id == application.id).with_for_update())
     if application is None:
         raise LookupError("Adoption application not found")

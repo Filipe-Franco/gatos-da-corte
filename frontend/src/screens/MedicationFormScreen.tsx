@@ -7,6 +7,7 @@ import { Text, TextInput } from '../components/AppText';
 import { Screen } from '../components/Screen';
 import { MedicationFormErrors, MedicationFormValues, validateMedicationForm } from '../features/medications/validation';
 import { AttachmentPicker } from '../features/medications/AttachmentPicker';
+import { ApiError } from '../services/apiClient';
 import { medicationRepository } from '../services/medicationRepository';
 import { ColorPalette, cardSurface, radius, spacing, typography, useColors, useThemedStyles } from '../theme';
 import { MedicationUrgency } from '../types/medication';
@@ -27,6 +28,26 @@ const initialValues: MedicationFormValues = {
   catName: '', catAge: '', requestReason: '', diagnosis: '', dosage: '',
   urgency: null, pickupAvailability: '', attachments: [], consentPrivacy: false,
 };
+
+function submissionErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 413) return 'O anexo excede o limite de 10 MB. Escolha um arquivo menor.';
+    if (error.status === 422) {
+      if (error.detail === 'Arquivo vazio') return 'O anexo selecionado está vazio. Escolha outro arquivo.';
+      if (error.detail === 'Máximo de três anexos') return 'Selecione no máximo três anexos.';
+      if (error.detail === 'Imagem inválida' || error.detail === 'Imagem inválida ou grande demais') {
+        return 'Anexo inválido. Escolha um PDF, JPEG ou PNG válido.';
+      }
+      return 'A API recusou os dados ou o anexo do pedido. Revise os campos e selecione outro arquivo.';
+    }
+    if (error.status === 404) return 'O envio de medicamentos não está disponível nesta configuração da API.';
+    return `A API não conseguiu registrar o pedido (HTTP ${error.status}). Tente novamente.`;
+  }
+  if (error instanceof Error && error.message === 'Não foi possível ler um dos anexos.') {
+    return 'Não foi possível ler um dos anexos. Selecione o arquivo novamente.';
+  }
+  return 'Não foi possível conectar à API. Verifique a conexão e tente novamente.';
+}
 
 function FormField({ label, error, multiline, ...props }: FieldProps) {
   const colors = useColors();
@@ -76,8 +97,8 @@ export function MedicationFormScreen({ navigation }: Props) {
     try {
       const receipt = await medicationRepository.submit(result.input);
       navigation.replace('MedicationSuccess', receipt);
-    } catch {
-      setSubmitError('Não foi possível enviar o pedido. Verifique os dados, arquivos e a conexão com a API.');
+    } catch (error) {
+      setSubmitError(submissionErrorMessage(error));
       setSubmitting(false);
     }
   }

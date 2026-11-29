@@ -30,6 +30,7 @@ class Admin(UUIDPrimaryKey, UpdatedTimestamps, Base):
 
 class AdminSession(UUIDPrimaryKey, Base):
     __tablename__ = "admin_sessions"
+    # O banco nunca armazena o Bearer em claro; a busca usa SHA-256 do token recebido.
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     admin_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), ForeignKey("admins.id", ondelete="CASCADE"), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -85,6 +86,7 @@ class AdoptionApplication(UUIDPrimaryKey, Base):
     applicant_email: Mapped[str | None] = mapped_column(String(255))
     applicant_phone: Mapped[str] = mapped_column(String(40), nullable=False)
     city: Mapped[str | None] = mapped_column(String(120))
+    # Respostas opcionais variam por formulário; contato e estado permanecem em colunas consultáveis.
     answers: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     consent_privacy: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     status: Mapped[ApplicationStatus] = mapped_column(SAEnum(ApplicationStatus, name="application_status", values_callable=enum_values), nullable=False, server_default=text("'submitted'"))
@@ -134,6 +136,7 @@ class Campaign(UUIDPrimaryKey, UpdatedTimestamps, Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     goal_cents: Mapped[int] = mapped_column(BigInteger, nullable=False)
     raised_cents: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    # Campo administrativo legado/de teste; o frontend público usa a chave oficial independente.
     pix_key: Mapped[str | None] = mapped_column(String(255))
     starts_on: Mapped[date | None] = mapped_column(Date)
     ends_on: Mapped[date | None] = mapped_column(Date)

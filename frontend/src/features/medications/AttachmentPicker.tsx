@@ -1,6 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/AppText';
 import { ColorPalette, radius, spacing, useColors, useThemedStyles } from '../../theme';
 import { MedicationAttachment } from '../../types/medication';
@@ -12,11 +13,20 @@ export function AttachmentPicker({ files, onChange, onError }: {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   async function pick() {
-    const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png'], multiple: true, copyToCacheDirectory: true });
-    if (result.canceled) return;
-    if (files.length + result.assets.length > MAX_ATTACHMENTS) { onError('Selecione até três arquivos.'); return; }
-    const selected = result.assets.map((item) => ({ uri: item.uri, name: item.name, size: item.size, mimeType: item.mimeType }));
+    let selected: MedicationAttachment[];
+    if (Platform.OS === 'web') {
+      const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png'], multiple: true });
+      if (result.canceled) return;
+      selected = result.assets.map((item) => ({ uri: item.uri, name: item.name, size: item.size, mimeType: item.mimeType, file: item.file }));
+    } else {
+      // O File retornado pode ser anexado ao FormData sem copiar a URI de conteúdo.
+      const result = await File.pickFileAsync({ mimeTypes: ['application/pdf', 'image/jpeg', 'image/png'], multipleFiles: true });
+      if (result.canceled) return;
+      selected = result.result.map((file) => ({ uri: file.uri, name: file.name, size: file.size, mimeType: file.type, file }));
+    }
+    if (files.length + selected.length > MAX_ATTACHMENTS) { onError('Selecione até três arquivos.'); return; }
     if (selected.some((item) => item.size && item.size > MAX_ATTACHMENT_SIZE)) { onError('Cada arquivo deve ter até 10 MB.'); return; }
+    if (selected.some((item) => !item.file)) { onError('Não foi possível ler um dos arquivos selecionados.'); return; }
     onError(''); onChange([...files, ...selected]);
   }
   return <View style={styles.container}>

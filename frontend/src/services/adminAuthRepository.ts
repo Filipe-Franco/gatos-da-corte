@@ -8,6 +8,7 @@ export const adminAuthRepository = {
     const response = await apiRequest<SessionResponse>('/admin/session', {
       method: 'POST', body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     });
+    // O contexto recebe só os dados do admin; o token fica encapsulado no cliente HTTP.
     setAdminToken(response.token);
     return { email: response.email, name: response.name };
   },

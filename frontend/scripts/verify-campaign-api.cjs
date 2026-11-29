@@ -18,7 +18,7 @@ async function verify() {
   const draft = {
     title: 'Teste temporário de campanha', description: 'Registro fictício de verificação',
     goalCents: 10000, raisedCents: 1250, startsOn: '2026-11-21',
-    endsOn: '2099-12-31', pixKey: undefined, published: false,
+    endsOn: '2099-12-31', pixKey: 'chave-ficticia-teste', published: false,
   };
   let id;
   try {
@@ -27,6 +27,7 @@ async function verify() {
     assert.equal(created.published, false);
     assert.equal(created.startsOn, draft.startsOn);
     assert.equal(created.endsOn, draft.endsOn);
+    assert.equal(created.pixKey, draft.pixKey);
     assert.equal(created.daysRemaining, Math.max(0, Math.ceil((Date.UTC(2099, 11, 31) - Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000)));
     assert.equal(await campaignRepository.getById(id), undefined);
     assert((await campaignRepository.listForAdmin()).some((item) => item.id === id));
@@ -36,6 +37,7 @@ async function verify() {
     const published = await campaignRepository.update(id, { ...draft, published: true, title: 'Campanha publicada' });
     assert.equal(published.published, true);
     assert.equal((await campaignRepository.getById(id)).title, 'Campanha publicada');
+    assert.equal((await campaignRepository.getById(id)).pixKey, undefined);
     assert((await campaignRepository.list()).some((item) => item.id === id));
 
     const hidden = await campaignRepository.update(id, { ...draft, startsOn: null, endsOn: null });

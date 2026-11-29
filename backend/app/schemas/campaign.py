@@ -10,6 +10,7 @@ def to_camel(value: str) -> str:
 
 
 class CampaignSchema(BaseModel):
+    # camelCase é o contrato mobile; campos extras são recusados para detectar payload incorreto.
     model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
 
@@ -79,16 +80,17 @@ class CampaignResponse(CampaignSchema):
     description: str
     goal_cents: int
     raised_cents: int
-    pix_key: str | None
     starts_on: date | None
     ends_on: date | None
 
 
 class CampaignPublicResponse(CampaignResponse):
+    # A chave cadastrada no admin não sai pela API pública; o Pix oficial do app é independente.
     pass
 
 
 class CampaignAdminResponse(CampaignResponse):
+    pix_key: str | None
     published: bool
     created_at: datetime
     updated_at: datetime

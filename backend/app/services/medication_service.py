@@ -9,6 +9,7 @@ from app.models.enums import MedicationStatus
 from app.schemas.medication import MedicationRequestCreate
 
 
+# Mesmo fluxo de atendimento da adoção; status finais encerram o pedido.
 TRANSITIONS = {
     MedicationStatus.SUBMITTED: {MedicationStatus.UNDER_REVIEW, MedicationStatus.CANCELLED},
     MedicationStatus.UNDER_REVIEW: {MedicationStatus.NEEDS_INFORMATION, MedicationStatus.APPROVED, MedicationStatus.REJECTED, MedicationStatus.CANCELLED},
@@ -31,6 +32,7 @@ def create_request_with_attachments(db: Session, payload: MedicationRequestCreat
     protocol = f"MED-{secrets.token_urlsafe(18)}"
     item = MedicationRequest(protocol=protocol, **payload.model_dump(exclude={"consent_privacy"}), consent_privacy=True)
     db.add(item)
+    # flush fornece o ID antes do commit, mantendo pedido e metadados no mesmo commit.
     db.flush()
     for stored_name, original_name, mime_type, size_bytes in files:
         db.add(MedicationAttachment(request_id=item.id, stored_name=stored_name,

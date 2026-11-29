@@ -16,6 +16,7 @@ def public_cat_photo(name: str, db: Session = Depends(get_db)):
         path = storage_path("cats", name)
     except ValueError:
         raise HTTPException(404, "Photo not found") from None
+    # A existência do arquivo não basta: ele deve pertencer a um gato publicado.
     linked = db.scalar(select(CatPhoto.id).join(Cat, Cat.id == CatPhoto.cat_id).where(
         CatPhoto.url == f"/api/v1/media/cats/{name}", Cat.published.is_(True)))
     if linked is None or not path.is_file():

@@ -26,6 +26,7 @@ if settings.app_env == "development":
         allow_headers=["Authorization", "Content-Type"],
     )
 
+# Limite simples por IP e processo para o ambiente local; produção precisa de estado compartilhado.
 _attempts: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 _attempt_lock = Lock()
 
@@ -49,6 +50,7 @@ async def basic_security(request: Request, call_next):
     if method == "OPTIONS":
         return await call_next(request)
     upload = path.endswith("/upload") or path.endswith("/with-attachments")
+    # O limite HTTP é uma primeira barreira; cada arquivo também é validado ao ser lido.
     max_body = 36 * 1024 * 1024 if upload else 1024 * 1024
     try:
         content_length = int(request.headers.get("content-length", "0"))
@@ -73,6 +75,7 @@ async def basic_security(request: Request, call_next):
             return JSONResponse({"detail": "Too many requests"}, status_code=429)
 
     public_admin_action = method == "POST" and path in {"/api/v1/admin/session", "/api/v1/admin/password-reset"}
+    # Autorização comum às rotas /admin/*; os routers ainda restringem o uso a development.
     if path.startswith("/api/v1/admin/") and not public_admin_action:
         if settings.app_env != "development":
             return JSONResponse({"detail": "Not found"}, status_code=404)

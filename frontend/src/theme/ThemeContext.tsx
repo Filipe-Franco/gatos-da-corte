@@ -9,6 +9,7 @@ type ThemeContextValue = { theme: AppTheme; setTheme: (theme: AppTheme) => void;
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: PropsWithChildren) {
+  // A preferência de tema ainda vive apenas na sessão; BrandLogo consome o mesmo contexto.
   const [theme, setTheme] = useState<AppTheme>('light');
   const value = useMemo(() => ({ theme, setTheme, colors: theme === 'dark' ? darkColors : lightColors }), [theme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

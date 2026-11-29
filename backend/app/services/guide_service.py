@@ -58,6 +58,7 @@ def delete_category(db: Session, row: GuideCategory) -> bool:
 def list_articles(db: Session, *, limit: int, offset: int, category_id: UUID | None = None, public: bool = False):
     filters = []
     if public:
+        # Artigo publicado em categoria rascunho não pode aparecer no Guia público.
         filters.extend([GuideArticle.published.is_(True), GuideCategory.published.is_(True)])
     if category_id is not None:
         filters.append(GuideArticle.category_id == category_id)

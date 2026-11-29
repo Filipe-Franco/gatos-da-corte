@@ -48,6 +48,7 @@ async def upload_cat_photo(
         raise HTTPException(404, "Cat not found")
     data = normalized_jpeg(await read_limited(file, CAT_MAX_BYTES))
     name = save_bytes("cats", data, ".jpg")
+    # Se o registro da foto falhar, removemos o arquivo já salvo no disco.
     try:
         photos = controller.list_cat_photos(db, cat_id, limit=100, offset=0)
         payload = CatPhotoCreate(url=f"/api/v1/media/cats/{name}", altText=alt_text.strip() or None,

@@ -1,6 +1,6 @@
 # Mapa de schema e propostas futuras
 
-Atualizado em 23/11/2026. Este arquivo começou como proposta. Hoje o schema **efetivo** vem das migrations Alembic `0001` a `0006`; `backend/sql/schema.sql` é referência histórica e não deve ser aplicado por cima de um banco migrado. Alterações futuras exigem discussão com o responsável pelo backend.
+Revisado em 28/11/2026. Este arquivo começou como proposta. O schema **efetivo** vem das migrations Alembic `0001` a `0006`; `backend/sql/schema.sql` é referência histórica e não deve ser aplicado por cima de um banco migrado. Alterações futuras exigem discussão com o responsável pelo backend.
 
 ## Tabelas existentes
 

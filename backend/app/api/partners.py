@@ -34,6 +34,7 @@ def require_test_environment() -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
 
 
+# Esta dependência oculta as rotas fora de development; o Bearer é exigido no middleware global.
 admin_router = APIRouter(
     prefix="/admin",
     tags=["partners-admin"],
@@ -56,7 +57,6 @@ def read_partner(partner_id: UUID, db: Annotated[Session, Depends(get_db)]) -> P
     return get_public(db, partner_id)
 
 
-# Administrative routes are intentionally unauthenticated for local testing only.
 @admin_router.get("/partners", response_model=PartnerAdminListResponse)
 def read_admin_partners(
     db: Annotated[Session, Depends(get_db)],

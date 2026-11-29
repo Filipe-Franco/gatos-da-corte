@@ -16,6 +16,7 @@ Image.MAX_IMAGE_PIXELS = 20_000_000
 
 
 def storage_path(kind: str, name: str) -> Path:
+    # Nomes gerados pelo servidor e diretórios permitidos impedem percorrer caminhos arbitrários.
     if kind not in {"cats", "medications"} or not re.fullmatch(r"[0-9a-f]{32}(?:\.jpg|\.pdf)?", name):
         raise ValueError("Invalid stored file name")
     return Path(settings.storage_dir).resolve() / kind / name
@@ -26,6 +27,7 @@ def save_bytes(kind: str, data: bytes, extension: str) -> str:
     path = storage_path(kind, name)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(path.parent, 0o700)
+    # O_EXCL não substitui arquivos existentes; 0600 limita a leitura no host local.
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         with os.fdopen(fd, "wb") as output:
@@ -46,6 +48,7 @@ def cat_name_from_url(url: str) -> str | None:
 
 
 async def read_limited(file: UploadFile, max_bytes: int) -> bytes:
+    # Lê em blocos para rejeitar arquivos grandes mesmo se Content-Length subestimar o corpo.
     chunks: list[bytes] = []
     size = 0
     while chunk := await file.read(min(1024 * 1024, max_bytes + 1 - size)):
@@ -60,6 +63,7 @@ async def read_limited(file: UploadFile, max_bytes: int) -> bytes:
 
 def normalized_jpeg(data: bytes, *, max_pixels: int = 20_000_000) -> bytes:
     try:
+        # Decodificar e regravar elimina metadados e padroniza PNG/JPEG para JPEG.
         with Image.open(io.BytesIO(data)) as image:
             if image.format not in {"JPEG", "PNG"} or image.width * image.height > max_pixels:
                 raise HTTPException(422, "Imagem inválida ou grande demais")

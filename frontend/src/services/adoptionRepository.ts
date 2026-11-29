@@ -1,18 +1,34 @@
-import { createMockApplicationReceipt, listMockApplicationReceipts } from '../mocks/adoptionApplications';
 import { AdoptionApplicationInput, AdoptionApplicationReceipt } from '../types/adoption';
-import { catRepository } from './catRepository';
+import { apiListAll, apiRequest } from './apiClient';
+
+export type AdoptionApiStatus = 'submitted' | 'under_review' | 'needs_information' | 'approved' | 'rejected' | 'completed' | 'cancelled';
+
+export interface AdminAdoptionApplication {
+  id: string;
+  protocol: string;
+  catId: string;
+  applicantName: string;
+  applicantPhone: string;
+  applicantEmail: string | null;
+  city: string | null;
+  answers: { housingType?: 'house' | 'apartment' | 'other'; hasOtherAnimals?: boolean; adoptionReasons?: string };
+  consentPrivacy: boolean;
+  status: AdoptionApiStatus;
+}
 
 export const adoptionRepository = {
-  async listReceipts(): Promise<AdoptionApplicationReceipt[]> {
-    return listMockApplicationReceipts();
+  // O backend só habilita o envio e a gestão de adoção em APP_ENV=development.
+  submit(input: AdoptionApplicationInput): Promise<AdoptionApplicationReceipt> {
+    return apiRequest('/adoption-applications', { method: 'POST', body: JSON.stringify(input) });
   },
 
-  async submit(input: AdoptionApplicationInput): Promise<AdoptionApplicationReceipt> {
-    const cat = await catRepository.getById(input.catId);
-    if (!cat || cat.adoptionStatus !== 'available') {
-      throw new Error('CAT_NOT_AVAILABLE');
-    }
-    // Simulação local: nenhum dado pessoal é enviado ou persistido.
-    return createMockApplicationReceipt(input.catId);
+  listForAdmin(): Promise<AdminAdoptionApplication[]> {
+    return apiListAll('/admin/adoption-applications');
+  },
+
+  updateStatus(id: string, status: AdoptionApiStatus): Promise<AdminAdoptionApplication> {
+    return apiRequest(`/admin/adoption-applications/${id}/status`, {
+      method: 'PATCH', body: JSON.stringify({ status }),
+    });
   },
 };

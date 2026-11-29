@@ -1,6 +1,6 @@
 # Arquitetura — Gatos da Corte MVP
 
-Atualizado em 23/11/2026. O app mobile acessa dados por serviços TypeScript; a FastAPI faz validação, regras de negócio e acesso ao PostgreSQL.
+Atualizado em 28/11/2026. O app mobile acessa dados por serviços TypeScript; a FastAPI faz validação, regras de negócio e acesso ao PostgreSQL.
 
 ```text
 React Native / Expo → src/services/apiClient.ts → FastAPI /api/v1 → SQLAlchemy → PostgreSQL
@@ -13,10 +13,10 @@ React Native / Expo → src/services/apiClient.ts → FastAPI /api/v1 → SQLAlc
 - `src/screens` e `src/features`: telas e componentes por domínio.
 - `src/theme`: cores, espaçamento e tipografia.
 - `src/services`: único ponto de acesso à API ou a mocks restantes.
-- `src/mocks`: dados fictícios ainda necessários para adoção e demonstrações.
+- `src/mocks`: textos legais provisórios e preferências locais de notificação.
 - `src/types`: tipos do domínio e da navegação.
 
-Os nove CRUDs completos usam a API. Adoção continua simulada no mobile; medicação, upload de fotos e login admin usam a API. Veja [FRONTEND_MAP.md](FRONTEND_MAP.md).
+Os nove CRUDs completos, adoção, medicação, upload de fotos e login admin usam a API local. A chave Pix oficial informada pela ONG fica no frontend e gera um QR Code estático; o campo administrativo `pixKey` não é publicado pela API. Veja [FRONTEND_MAP.md](FRONTEND_MAP.md).
 
 ## Backend e banco
 
@@ -28,4 +28,4 @@ Fotos e anexos são armazenados em `backend/storage/`, ignorado pelo Git. Fotos 
 
 ## Limites
 
-O MVP é para dados fictícios e teste local. Adoção no app, push remoto, pagamentos, download mobile de anexos, papéis, auditoria e preparação para produção estão pendentes. Alterações de schema devem ser alinhadas com o responsável pelo backend. Veja [MVP_STATUS.md](MVP_STATUS.md).
+O MVP é para dados fictícios e teste local. Push remoto, processamento de pagamentos, download mobile de anexos, papéis, auditoria, retenção/exclusão e preparação para produção estão pendentes. Alterações de schema devem ser alinhadas com o responsável pelo backend. Veja [MVP_STATUS.md](MVP_STATUS.md).

@@ -29,6 +29,7 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
+# Executa PBKDF2 mesmo para conta inexistente, evitando uma diferença trivial de tempo no login.
 DUMMY_HASH = hash_password("not-a-real-password")
 
 
@@ -40,6 +41,7 @@ def sign_in(db: Session, email: str, password: str) -> tuple[Admin, str] | None:
     if not verify_password(password, admin.password_hash):
         return None
     token = secrets.token_urlsafe(48)
+    # O token bruto só volta ao cliente; o banco guarda seu hash para permitir revogação.
     db.add(AdminSession(
         admin_id=admin.id,
         token_hash=hashlib.sha256(token.encode()).hexdigest(),
@@ -73,5 +75,6 @@ def reset_password(db: Session, email: str, new_password: str) -> None:
     if admin is None:
         return
     admin.password_hash = hash_password(new_password)
+    # Uma senha nova invalida todas as sessões anteriores da conta.
     db.execute(delete(AdminSession).where(AdminSession.admin_id == admin.id))
     db.commit()

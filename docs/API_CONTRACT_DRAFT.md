@@ -1,6 +1,6 @@
 # Contrato de API — implementado e pendências
 
-Atualizado em 23/11/2026. O título histórico foi mantido; as rotas abaixo já existem em `/api/v1`, salvo as pendências indicadas. O código e o OpenAPI do backend em desenvolvimento prevalecem sobre este resumo.
+Atualizado em 28/11/2026. O título histórico foi mantido; as rotas abaixo já existem em `/api/v1`, salvo as pendências indicadas. O código e o OpenAPI do backend em desenvolvimento prevalecem sobre este resumo.
 
 ## Convenções
 
@@ -22,7 +22,7 @@ Atualizado em 23/11/2026. O título histórico foi mantido; as rotas abaixo já 
 | Guia | `GET /guide/categories`, `GET /guide/articles`, `GET /guide/articles/{id}` | Artigo e categoria precisam estar publicados |
 | Publicações | `GET /publications`, `GET /publications/{id}` | Somente publicadas |
 | Informações | `GET /info-sections`, `GET /info-sections/{id}` | Somente publicadas |
-| Adoção | `POST /adoption-applications` | Disponível só em desenvolvimento; app ainda simula o envio |
+| Adoção | `POST /adoption-applications` | Disponível só em desenvolvimento; app envia e admin consulta pela API |
 | Medicação | `POST /medication-requests` e `POST /medication-requests/with-attachments` | Só em desenvolvimento; multipart usa `payload_json` e até três campos `files` |
 
 ## Administração implementada
@@ -36,10 +36,10 @@ Atualizado em 23/11/2026. O título histórico foi mantido; as rotas abaixo já 
 ## Pendências de contrato
 
 - Papéis e permissões por operação, autenticação de produção, gestão de admins e auditoria.
-- Adoção: ligar o formulário mobile à API após definir tratamento e retenção dos dados.
+- Adoção: definir tratamento, retenção e exclusão dos dados antes de uso com pessoas reais.
 - Consulta pública por protocolo: exige verificação de identidade, não apenas o número do protocolo.
 - Arquivamento, exclusão e retenção de fotos/anexos; download no mobile; scanner antimalware de PDFs.
-- Origem oficial de `raisedCents`, chave Pix e qualquer fluxo financeiro.
+- Origem oficial de `raisedCents` e eventual fluxo financeiro. A chave Pix pública foi informada para o frontend e não vem do DTO de campanha.
 - URL pública/deep link para compartilhar perfis fora do app.
 
 Alterações de schema ou contrato devem ser alinhadas com o responsável pelo backend e a ONG. O MVP usa apenas dados fictícios.

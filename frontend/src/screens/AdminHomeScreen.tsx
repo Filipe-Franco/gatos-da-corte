@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '../components/AppText';
+import { BrandLogo } from '../components/BrandLogo';
 import { Screen } from '../components/Screen';
 import { useAdminSession } from '../features/admin/AdminSessionContext';
 import { adminOverviewRepository } from '../services/adminOverviewRepository';
@@ -19,7 +20,7 @@ type StatTone = 'primary' | 'success' | 'warning';
 type SectionTarget = 'cats' | 'adoption' | 'medication' | 'campaigns' | 'guide' | 'partners' | 'info' | 'publications';
 const sections: Array<{ label: string; icon: IconName; description: string; target: SectionTarget }> = [
   { label: 'Gatos', icon: 'paw-outline', description: 'Cadastro e edição', target: 'cats' },
-  { label: 'Adoções', icon: 'heart-outline', description: 'Protocolos locais de interesse', target: 'adoption' },
+  { label: 'Adoções', icon: 'heart-outline', description: 'Manifestações recebidas', target: 'adoption' },
   { label: 'Medicamentos', icon: 'medkit-outline', description: 'Protocolos locais de solicitação', target: 'medication' },
   { label: 'Campanhas', icon: 'megaphone-outline', description: 'Cadastro e edição', target: 'campaigns' },
   { label: 'Publicações do Admin', icon: 'newspaper-outline', description: 'Avisos para a área pública', target: 'publications' },
@@ -67,6 +68,7 @@ export function AdminHomeScreen({ navigation }: Props) {
     <Screen withHeader>
       <View style={styles.headingRow}>
         <View style={styles.headingText}>
+          <BrandLogo width={180} />
           <Text style={styles.eyebrow}>PAINEL ADMINISTRATIVO</Text>
           <Text style={styles.title}>Olá, {session?.name}</Text>
           <Text style={styles.subtitle}>Acompanhe o conteúdo do aplicativo.</Text>
@@ -95,11 +97,11 @@ export function AdminHomeScreen({ navigation }: Props) {
           <Stat label="Disponíveis" value={overview.availableCats} icon="heart-circle-outline" tone="success" styles={styles} colors={colors} />
           <Stat label="Campanhas" value={overview.campaigns} icon="megaphone-outline" tone="warning" styles={styles} colors={colors} />
           <Stat label="Artigos" value={overview.articles} icon="book-outline" tone="primary" styles={styles} colors={colors} />
-          <Stat label="Adoções*" value={overview.adoptionReceipts} icon="receipt-outline" tone="success" styles={styles} colors={colors} />
-          <Stat label="Medicamentos*" value={overview.medicationReceipts} icon="medkit-outline" tone="warning" styles={styles} colors={colors} />
+          <Stat label="Adoções" value={overview.adoptionReceipts} icon="receipt-outline" tone="success" styles={styles} colors={colors} />
+          <Stat label="Medicamentos" value={overview.medicationReceipts} icon="medkit-outline" tone="warning" styles={styles} colors={colors} />
         </View>
       ) : null}
-      <Text style={styles.footnote}>* Protocolos locais desta sessão, inclusive envios fictícios. Nenhum pedido chegou ao backend.</Text>
+      <Text style={styles.footnote}>Protocolos registrados no servidor local de desenvolvimento.</Text>
 
       <Text style={styles.sectionTitle}>Áreas de gestão</Text>
       {sections.map((section) => (
@@ -139,7 +141,7 @@ function Stat({ label, value, icon, tone, styles, colors }: {
 const createStyles = (colors: ColorPalette) => StyleSheet.create({
   headingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   headingText: { flex: 1 },
-  eyebrow: { color: colors.primaryDark, fontSize: typography.caption, fontWeight: '800', letterSpacing: 1 },
+  eyebrow: { color: colors.primaryDark, fontSize: typography.caption, fontWeight: '800', letterSpacing: 1, marginTop: spacing.sm },
   title: { color: colors.text, fontSize: typography.title, fontWeight: '800', marginTop: spacing.xs },
   subtitle: { color: colors.textMuted, marginTop: spacing.xs },
   signOut: { minWidth: 48, minHeight: 48, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },

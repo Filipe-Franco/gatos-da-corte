@@ -2,14 +2,13 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import type { ImagePickerAsset } from 'expo-image-picker';
 
 import { Text } from '../components/AppText';
 import { Screen } from '../components/Screen';
 import { AdminCatFields } from '../features/admin/AdminCatFields';
 import { AdminButton, AdminFeedback } from '../features/admin/AdminUi';
 import { useUnsavedChanges } from '../features/admin/useUnsavedChanges';
+import { CatPhotoFile, pickCatPhoto } from '../features/cats/pickCatPhoto';
 import { catRepository, parseAgeLabel } from '../services/catRepository';
 import { catAdminRepository } from '../services/catAdminRepository';
 import { ColorPalette, radius, spacing, typography, useColors, useThemedStyles } from '../theme';
@@ -46,7 +45,7 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
   const [reload, setReload] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [pendingPhoto, setPendingPhoto] = useState<ImagePickerAsset | null>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<CatPhotoFile | null>(null);
   const { imageUrl: _currentImage, ...draftFields } = draft;
   const { imageUrl: _initialImage, ...initialFields } = initialDraft;
   const leaveAfterSave = useUnsavedChanges(JSON.stringify(draftFields) !== JSON.stringify(initialFields) || traitsText !== initialTraitsText || Boolean(pendingPhoto));
@@ -102,12 +101,8 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
   async function choosePhoto() {
     if (saving) return;
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
-      if (result.canceled || !result.assets[0]) return;
-      const asset = result.assets[0];
-      if (asset.fileSize && asset.fileSize > 8 * 1024 * 1024) { setError('A foto deve ter até 8 MB.'); return; }
-      if (asset.width * asset.height > 20_000_000) { setError('A foto tem resolução grande demais.'); return; }
-      if (asset.mimeType && !['image/jpeg', 'image/png'].includes(asset.mimeType)) { setError('Escolha uma foto JPEG ou PNG.'); return; }
+      const asset = await pickCatPhoto();
+      if (!asset) return;
       setError('');
       if (!catId) { setPendingPhoto(asset); return; }
       setSaving(true);
@@ -117,7 +112,7 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
         if (updated) setDraft((current) => ({ ...current, imageUrl: updated.imageUrl }));
       } catch { setError('Não foi possível enviar a foto. Verifique a conexão e tente novamente.'); }
       finally { setSaving(false); }
-    } catch { setError('Não foi possível abrir as fotos do dispositivo.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível abrir os arquivos do dispositivo.'); }
   }
 
   async function save() {
@@ -163,8 +158,8 @@ export function AdminCatFormScreen({ navigation, route }: Props) {
         <Text style={styles.error}>Gato não encontrado.</Text>
       ) : (
         <View>
-          <AdminButton label={catId ? 'Enviar foto do dispositivo' : 'Escolher foto para enviar ao cadastrar'} onPress={() => { void choosePhoto(); }} busy={saving} />
-          {pendingPhoto && !catId ? <Text style={styles.note}>Foto selecionada: {pendingPhoto.fileName || 'imagem do dispositivo'}. Será enviada ao cadastrar o gato.</Text> : null}
+          <AdminButton label={catId ? 'Escolher foto em Arquivos/Downloads e enviar' : 'Escolher foto em Arquivos/Downloads'} onPress={() => { void choosePhoto(); }} busy={saving} />
+          {pendingPhoto && !catId ? <Text style={styles.note}>Foto selecionada: {pendingPhoto.name}. Será enviada ao cadastrar o gato.</Text> : null}
           {catId ? <>
             <AdminButton label="Gerenciar fotos" onPress={() => navigation.navigate('AdminCatPhotos', { catId })} />
             <AdminButton label="Registros de saúde" onPress={() => navigation.navigate('AdminCatHealth', { catId })} />

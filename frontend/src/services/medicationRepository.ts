@@ -3,12 +3,19 @@ import { apiRequest } from './apiClient';
 
 export const medicationRepository = {
   async submit(input: MedicationRequestInput): Promise<MedicationRequestReceipt> {
-    const { attachments, ...fields } = input;
+    const { attachments, personPhoneWhatsApp, ...fields } = input;
     const body = new FormData();
-    body.append('payload_json', JSON.stringify({ ...fields, consentPrivacy: true }));
-    attachments.forEach((file) => body.append('files', {
-      uri: file.uri, name: file.name, type: file.mimeType || 'application/octet-stream',
-    } as unknown as Blob));
+    // O campo do formulário usa WhatsApp; o schema da API espera o alias personPhoneWhatsapp.
+    body.append('payload_json', JSON.stringify({
+      ...fields,
+      ...(personPhoneWhatsApp ? { personPhoneWhatsapp: personPhoneWhatsApp } : {}),
+      consentPrivacy: true,
+    }));
+    attachments.forEach((attachment) => {
+      if (!attachment.file) throw new Error('Não foi possível ler um dos anexos.');
+      // Expo SDK 57 envia File/Blob no multipart, não o objeto { uri, name, type } antigo.
+      body.append('files', attachment.file, attachment.name);
+    });
     return apiRequest<MedicationRequestReceipt>('/medication-requests/with-attachments', { method: 'POST', body });
   },
 

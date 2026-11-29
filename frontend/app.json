@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "assetBundlePatterns": ["**/*"],
-    "plugins": [["expo-image-picker", { "microphonePermission": false }]],
     "android": {
       "package": "br.org.gatosdacorte.app"
     },

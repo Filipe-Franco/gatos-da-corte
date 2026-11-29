@@ -18,6 +18,7 @@ class AdoptionSchema(BaseModel):
 
 
 class AdoptionApplicationCreate(AdoptionSchema):
+    # O consentimento é obrigatório no contrato, inclusive quando campos de interesse são opcionais.
     cat_id: UUID
     applicant_name: str = Field(min_length=2, max_length=160)
     applicant_phone: str = Field(min_length=10, max_length=20)

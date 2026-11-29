@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '../components/AppText';
+import { BrandLogo } from '../components/BrandLogo';
 import { Screen } from '../components/Screen';
 import { SectionTitle } from '../components/SectionTitle';
 import { CatCard } from '../features/cats/CatCard';
@@ -47,7 +48,7 @@ export function HomeScreen({ navigation }: Props) {
   return (
     <Screen>
       <Text style={styles.hello}>OLÁ, QUE BOM TER VOCÊ AQUI</Text>
-      <Text style={styles.brand}>Gatos da Corte</Text>
+      <View style={styles.brand}><BrandLogo width={260} /></View>
       <Text style={styles.subtitle}>Apoio à gestão e à adoção responsável de gatos.</Text>
 
       <View style={styles.hero}>
@@ -115,7 +116,7 @@ export function HomeScreen({ navigation }: Props) {
 
 const createStyles = (colors: ColorPalette) => StyleSheet.create({
   hello: { color: colors.primaryDark, fontSize: typography.caption, fontWeight: '800', letterSpacing: 1 },
-  brand: { color: colors.primaryDark, fontSize: typography.title, fontWeight: '900', marginTop: spacing.xs },
+  brand: { alignSelf: 'flex-start', marginTop: spacing.sm },
   subtitle: { color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.xl },
   hero: { backgroundColor: colors.primarySoft, borderRadius: radius.xl, padding: spacing.xl, marginBottom: spacing.xl, borderWidth: 1, borderColor: '#DDD6FE' },
   heroIcon: { width: 46, height: 46, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },

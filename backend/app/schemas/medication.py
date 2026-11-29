@@ -17,6 +17,7 @@ class MedicationSchema(BaseModel):
 
 
 class MedicationRequestCreate(MedicationSchema):
+    # person_phone_whatsapp vira personPhoneWhatsapp no JSON, conforme o gerador de alias.
     person_name: str | None = Field(default=None, min_length=2, max_length=160)
     person_email: str | None = Field(default=None, max_length=255)
     person_phone_whatsapp: str | None = Field(default=None, max_length=40)
@@ -64,6 +65,7 @@ class MedicationRequestCreate(MedicationSchema):
 
     @model_validator(mode="after")
     def validate_request(self):
+        # A ONG precisa de um contato e de pelo menos um detalhe para analisar o pedido.
         if self.consent_privacy is not True:
             raise ValueError("privacy consent is required")
         if not self.person_email and not self.person_phone_whatsapp:

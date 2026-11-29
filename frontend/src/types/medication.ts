@@ -3,6 +3,7 @@ export interface MedicationAttachment {
   name: string;
   size?: number;
   mimeType?: string;
+  file?: Blob;
 }
 
 export interface MedicationRequestInput {

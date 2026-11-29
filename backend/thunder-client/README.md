@@ -11,6 +11,6 @@ As collections Postman desta pasta foram criadas em etapas anteriores do backend
 5. Faça `POST /api/v1/admin/session` com as credenciais fictícias locais no Swagger ou em uma requisição nova. Adicione `Authorization: Bearer <token>` às requisições `/api/v1/admin/*` da collection. Não salve o token no JSON versionado.
 6. Execute primeiro `GET /health`; a resposta atual inclui `status: ok` e o ambiente. Ao testar criação, use IDs/slug únicos e dados fictícios. Remova somente os registros temporários que você criou.
 
-Rotas admin e de atendimento existem só em desenvolvimento. O login é limitado por IP; tentativas repetidas podem responder `429`. Foto e anexo usam multipart e não estão representados por todos os exemplos antigos. Para um teste automatizado atual de autenticação e uploads, execute `.venv/bin/python -m scripts.verify_security_uploads` após instalar `requirements-dev.txt`.
+Rotas admin e de atendimento existem só em desenvolvimento. O login é limitado por IP; tentativas repetidas podem responder `429`. Foto e anexo usam multipart e não estão representados por todos os exemplos antigos. Para um teste automatizado atual de autenticação, adoção e uploads, execute `.venv/bin/python -m scripts.verify_security_uploads` após instalar `requirements-dev.txt`.
 
 Não use dados pessoais, receitas reais, tokens ou senhas em collections versionadas.

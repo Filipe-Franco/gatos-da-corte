@@ -14,7 +14,7 @@ O V2 é uma implementação React Native/Expo independente do protótipo web. Tr
 React Native/Expo → frontend/src/services → FastAPI (/api/v1) → SQLAlchemy → PostgreSQL
 ```
 
-Os nove CRUDs completos já usam a API. Dados de demonstração restantes ficam em `frontend/src/mocks`; adoção no mobile continua simulada. Administração usa Bearer em desenvolvimento. Fotos de gatos e anexos de medicação têm upload local. O SQL de `backend/sql/schema.sql` é histórico; migrations Alembic são a fonte para criar/atualizar o banco.
+Os nove CRUDs completos, a adoção e a medicação usam a API local. `frontend/src/mocks` guarda apenas textos legais provisórios e preferências de notificação em memória. Administração usa Bearer em desenvolvimento. Fotos de gatos e anexos de medicação têm upload local. O SQL de `backend/sql/schema.sql` é histórico; migrations Alembic são a fonte para criar/atualizar o banco.
 
 ## Validação
 

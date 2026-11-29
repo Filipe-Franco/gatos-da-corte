@@ -7,7 +7,7 @@ import { receiptRepository } from './adminReceiptRepository';
 
 function countStatuses(items: AdminReceiptItem[]): ReceiptStatusCounts {
   const counts: ReceiptStatusCounts = { pending: 0, in_review: 0, approved: 0, rejected: 0 };
-  items.forEach((item) => { if (item.source !== 'example') counts[item.status] += 1; });
+  items.forEach((item) => { counts[item.status] += 1; });
   return counts;
 }
 
@@ -27,8 +27,8 @@ export const adminOverviewRepository = {
       availableCats: cats.filter((cat) => cat.adoptionStatus === 'available').length,
       campaigns: campaigns.length,
       articles: articles.length,
-      adoptionReceipts: adoptionReceipts.filter((item) => item.source !== 'example').length,
-      medicationReceipts: medicationReceipts.filter((item) => item.source !== 'example').length,
+      adoptionReceipts: adoptionReceipts.length,
+      medicationReceipts: medicationReceipts.length,
       adoptionByStatus,
       medicationByStatus,
     };

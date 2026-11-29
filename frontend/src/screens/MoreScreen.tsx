@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '../components/AppText';
 import { Screen } from '../components/Screen';
+import { CampaignPix } from '../features/campaigns/CampaignPix';
 import { infoRepository } from '../services/infoRepository';
 import { ColorPalette, cardSurface, radius, spacing, typography, useColors, useThemedStyles } from '../theme';
 import { InfoSection } from '../types/info';
@@ -40,6 +41,7 @@ export function MoreScreen({ navigation }: Props) {
     <Screen>
       <Text style={styles.title}>Mais</Text>
       <Text style={styles.subtitle}>Informações e caminhos para conhecer o projeto.</Text>
+      <CampaignPix />
 
       <Pressable style={styles.partnersLink} onPress={() => navigation.navigate('Partners')} accessibilityRole="button" accessibilityLabel="Conhecer os parceiros da ONG">
         <View style={styles.partnersIcon}><Ionicons name="people-outline" size={24} color={colors.primaryDark} /></View>

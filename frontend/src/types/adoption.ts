@@ -1,5 +1,3 @@
-// Modelo do app para o futuro POST /adoption-applications.
-// O formato JSON definitivo será alinhado com o backend antes da integração.
 export type HousingType = 'house' | 'apartment' | 'other';
 
 export interface AdoptionApplicationInput {

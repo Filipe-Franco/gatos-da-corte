@@ -31,6 +31,7 @@ def create_campaign(db: Session, payload: CampaignCreate) -> Campaign:
 
 def update_campaign(db: Session, campaign: Campaign, payload: CampaignPatch) -> Campaign:
     updates = payload.model_dump(exclude_unset=True)
+    # PATCH pode enviar só uma das datas; validamos a combinação com o valor já salvo.
     start = updates.get("starts_on", campaign.starts_on)
     end = updates.get("ends_on", campaign.ends_on)
     if start and end and end < start:

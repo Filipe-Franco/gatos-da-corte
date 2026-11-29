@@ -53,6 +53,20 @@ def main():
             check(client.get(admin_photo, headers=headers), 200)
             check(client.patch(f"/api/v1/admin/cats/{cat_id}", headers=headers, json={"published": True}), 200)
             check(client.get(photo["url"]), 200)
+            check(client.patch(f"/api/v1/admin/cats/{cat_id}", headers=headers, json={"adoptionStatus": "available"}), 200)
+            adoption_payload = {
+                "catId": str(cat_id), "applicantName": "Pessoa Fictícia", "applicantPhone": "11999990000",
+                "housingType": "apartment", "hasOtherAnimals": False,
+                "adoptionReasons": "Teste de integração", "consentPrivacy": True,
+            }
+            adoption = check(client.post("/api/v1/adoption-applications", json=adoption_payload), 201).json()
+            applications = check(client.get(f"/api/v1/admin/adoption-applications?catId={cat_id}", headers=headers), 200).json()
+            application = next(item for item in applications["items"] if item["protocol"] == adoption["protocol"])
+            assert application["applicantName"] == adoption_payload["applicantName"]
+            assert application["answers"]["hasOtherAnimals"] is False
+            changed = check(client.patch(f"/api/v1/admin/adoption-applications/{application['id']}/status", headers=headers,
+                                         json={"status": "under_review"}), 200).json()
+            assert changed["status"] == "under_review"
             payload = {"personEmail": "teste@example.invalid", "requestReason": "Teste fictício", "consentPrivacy": True}
             check(client.post("/api/v1/medication-requests/with-attachments", data={"payload_json": __import__("json").dumps({**payload, "consentPrivacy": False})}), 422)
             check(client.post("/api/v1/medication-requests/with-attachments", data={"payload_json": __import__("json").dumps(payload)},
@@ -82,7 +96,7 @@ def main():
             check(client.post("/api/v1/admin/session", json={"email": email, "password": password}), 401)
             check(client.post("/api/v1/admin/session", json={"email": email, "password": password}), 401)
             check(client.post("/api/v1/admin/session", json={"email": email, "password": password}), 429)
-        print("Security/upload smoke test passed: auth, rate limit, reset, photo, prescription, private download, logout")
+        print("Security/upload smoke test passed: auth, rate limit, reset, photo, adoption, prescription, private download, logout")
     finally:
         settings.admin_reset_code = previous_reset_code
         with SessionLocal() as db:

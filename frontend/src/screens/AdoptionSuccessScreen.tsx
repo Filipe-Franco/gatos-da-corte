@@ -15,7 +15,7 @@ export function AdoptionSuccessScreen({ route, navigation }: Props) {
   return (
     <Screen withHeader contentStyle={styles.content}>
       <View style={styles.successIcon}><Ionicons name="checkmark" size={38} color={colors.primaryDark} /></View>
-      <Text style={styles.title}>Simulação concluída</Text>
+      <Text style={styles.title}>Manifestação enviada</Text>
       <Text style={styles.subtitle}>Interesse em adotar {route.params.catName}</Text>
       <View style={styles.protocolCard}>
         <View style={styles.protocolHeading}>
@@ -23,11 +23,11 @@ export function AdoptionSuccessScreen({ route, navigation }: Props) {
           <Text style={styles.protocolLabel}>NÚMERO DE PROTOCOLO</Text>
         </View>
         <Text style={styles.protocol} selectable>{route.params.protocol}</Text>
-        <Text style={styles.protocolHint}>Guarde esta referência como comprovante da simulação.</Text>
+        <Text style={styles.protocolHint}>Guarde esta referência para identificar sua manifestação.</Text>
       </View>
       <View style={styles.notice}>
         <Ionicons name="information-circle-outline" size={22} color={colors.primaryDark} />
-        <Text style={styles.noticeText}>Este protocolo é local e demonstrativo. A ONG ainda não recebeu sua solicitação nem seus dados. O envio real terá um protocolo gerado pela API para consulta da equipe administrativa.</Text>
+        <Text style={styles.noticeText}>O protocolo foi gerado pela API local de desenvolvimento. A manifestação pode ser consultada na área administrativa deste ambiente de teste.</Text>
       </View>
       <Pressable style={styles.button} onPress={() => navigation.navigate('MainTabs')} accessibilityRole="button">
         <Text style={styles.buttonText}>Voltar ao app</Text>

@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert } from 'react-native';
 import { Text } from '../components/AppText';
 import { Screen } from '../components/Screen';
 import { AdminButton, AdminChoices, AdminFeedback, AdminField, AdminHeading, AdminNotice } from '../features/admin/AdminUi';
+import { ONG_PIX_KEY } from '../features/campaigns/pixPayload';
 import { useUnsavedChanges } from '../features/admin/useUnsavedChanges';
 import { campaignRepository } from '../services/campaignRepository';
 import { useColors } from '../theme';
@@ -70,7 +71,7 @@ export function AdminCampaignFormScreen({ navigation, route }: Props) {
       return null;
     }
     if (draft.pixKey.trim() && (draft.pixKey.trim().length > 77 || !/^[\x20-\x7E]+$/.test(draft.pixKey.trim()))) {
-      setError('Use uma chave Pix de até 77 caracteres, sem acentos, para gerar o QR Code.');
+      setError('Use uma chave Pix demonstrativa de até 77 caracteres, sem acentos.');
       return null;
     }
     setError('');
@@ -106,7 +107,7 @@ export function AdminCampaignFormScreen({ navigation, route }: Props) {
   return <Screen withHeader>
     <AdminHeading title={id ? 'Editar campanha' : 'Nova campanha'} onBack={() => navigation.goBack()} />
     {loading ? <ActivityIndicator color={colors.primary} /> : loadError ? <AdminFeedback message="Não foi possível carregar a campanha." onRetry={() => { setLoading(true); setLoadError(false); setReload((value) => value + 1); }} /> : missing ? <Text>Campanha não encontrada.</Text> : <>
-      <AdminNotice>Os valores são demonstrativos. A chave Pix cadastrada não aparece ao público nem é usada para pagamento.</AdminNotice>
+      <AdminNotice>Os valores são demonstrativos. O público vê a chave Pix oficial {ONG_PIX_KEY} com QR Code estático. O campo abaixo é apenas para testar o dado administrativo da campanha.</AdminNotice>
       <AdminField label="Título *" value={draft.title} onChangeText={(title) => change({ title })} maxLength={160} />
       <AdminField label="Descrição *" value={draft.description} onChangeText={(description) => change({ description })} multiline />
       <AdminField label="Meta em reais *" value={draft.goal} onChangeText={(goal) => change({ goal })} keyboardType="decimal-pad" placeholder="1500,00" />

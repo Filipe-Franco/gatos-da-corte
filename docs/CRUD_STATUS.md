@@ -1,4 +1,4 @@
-# CRUDs do backend — 23/11/2026
+# CRUDs do backend — 28/11/2026
 
 Os nove recursos abaixo têm CRUD completo na FastAPI e uso pelo frontend. O schema é mapeado pelo SQLAlchemy e criado pelas migrations Alembic; não execute `create_all` nem o SQL de referência separadamente.
 
@@ -16,7 +16,7 @@ Os nove recursos abaixo têm CRUD completo na FastAPI e uso pelo frontend. O sch
 
 `partner_socials` recebe quatro links demonstrativos. O seeder usa IDs/chaves estáveis e preserva registros já editados. Adoção e medicação têm envio, leitura administrativa e atualização de status, mas não CRUD completo; não recebem os quatro exemplos do seeder.
 
-As rotas admin exigem sessão Bearer em `APP_ENV=development`. Fotos de gatos têm upload JPEG/PNG local; medicação aceita até três anexos PDF/JPEG/PNG. Conteúdo público mostra somente publicado, inclusive artigos cuja categoria também esteja publicada. `daysRemaining` de campanha é derivado de `endsOn`. A chave Pix demonstrativa não aparece no público.
+As rotas admin exigem sessão Bearer em `APP_ENV=development`. Fotos de gatos têm upload JPEG/PNG local; medicação aceita até três anexos PDF/JPEG/PNG. Conteúdo público mostra somente publicado, inclusive artigos cuja categoria também esteja publicada. `daysRemaining` de campanha é derivado de `endsOn`. O campo `pixKey` da campanha não aparece na API pública; o frontend exibe separadamente a chave oficial da ONG com QR Code estático.
 
-Adoção permanece simulada no frontend. Medicação usa a API, com download de anexos privado disponível só na API. Os textos de informações institucionais, especialmente privacidade, são provisórios. Use apenas dados e documentos fictícios. Veja [MVP_STATUS.md](MVP_STATUS.md).
+Adoção e medicação usam a API local para envio e gestão administrativa; a rota de adoção está disponível só em desenvolvimento. O download de anexos de medicação permanece disponível só na API. Os textos de informações institucionais, especialmente privacidade, são provisórios. Use apenas dados e documentos fictícios. Veja [MVP_STATUS.md](MVP_STATUS.md).
 

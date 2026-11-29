@@ -8,12 +8,12 @@ import { Screen } from '../components/Screen';
 import { AdminButton, AdminFeedback, AdminField, AdminHeading, AdminNotice } from '../features/admin/AdminUi';
 import { useUnsavedChanges } from '../features/admin/useUnsavedChanges';
 import { CatImage } from '../features/cats/CatImage';
+import { pickCatPhoto } from '../features/cats/pickCatPhoto';
 import { catAdminRepository } from '../services/catAdminRepository';
 import { catRepository } from '../services/catRepository';
 import { ColorPalette, cardSurface, radius, spacing, useColors, useThemedStyles } from '../theme';
 import { Cat } from '../types/cat';
 import { CatPhoto } from '../types/catAdmin';
-import * as ImagePicker from 'expo-image-picker';
 import { AdminStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminCatPhotos'>;
@@ -62,17 +62,13 @@ export function AdminCatPhotosScreen({ navigation, route }: Props) {
   }
   async function upload() {
     setError('');
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
-    if (result.canceled || !result.assets[0]) return;
-    const asset = result.assets[0];
-    if (asset.fileSize && asset.fileSize > 8 * 1024 * 1024) { setError('A foto deve ter até 8 MB.'); return; }
-    if (asset.width * asset.height > 20_000_000) { setError('A foto tem resolução grande demais.'); return; }
-    if (asset.mimeType && !['image/jpeg', 'image/png'].includes(asset.mimeType)) { setError('Escolha uma foto JPEG ou PNG.'); return; }
-    setBusy(true);
     try {
+      const asset = await pickCatPhoto();
+      if (!asset) return;
+      setBusy(true);
       await catAdminRepository.uploadPhoto(catId, asset, altText || `Foto de ${cat?.name ?? 'gato'}`);
       reset(); setReload((value) => value + 1);
-    } catch { setError('Não foi possível enviar a foto. Verifique formato, tamanho e conexão.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível enviar a foto. Verifique formato, tamanho e conexão.'); }
     finally { setBusy(false); }
   }
   async function setCover(id: string) {
@@ -101,7 +97,7 @@ export function AdminCatPhotosScreen({ navigation, route }: Props) {
         </View>
       </View>)}
       <Text style={styles.name}>{editingId ? 'Editar foto' : 'Adicionar foto'}</Text>
-      {!editingId ? <AdminButton label="Escolher foto do dispositivo e enviar" onPress={() => { void upload(); }} busy={busy} /> : null}
+      {!editingId ? <AdminButton label="Escolher foto em Arquivos/Downloads e enviar" onPress={() => { void upload(); }} busy={busy} /> : null}
       <AdminField label="URL HTTPS" value={url} onChangeText={(value) => { setUrl(value); setError(''); }} keyboardType="url" placeholder="https://" error={error.startsWith('Informe uma URL') ? error : undefined} />
       <AdminField label="Descrição da foto" value={altText} onChangeText={(value) => { setAltText(value); setError(''); }} maxLength={180} />
       {error && !error.startsWith('Informe uma URL') ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}

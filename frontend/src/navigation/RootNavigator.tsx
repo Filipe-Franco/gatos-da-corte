@@ -88,6 +88,7 @@ function AdminArea() {
   const { session } = useAdminSession();
   return (
     <AdminStack.Navigator screenOptions={{ headerShown: false }}>
+      {/* Sem sessão, as telas de gestão nem fazem parte da pilha de navegação. */}
       {session ? (
         <AdminStack.Group>
           <AdminStack.Screen name="AdminHome" component={AdminHomeScreen} />

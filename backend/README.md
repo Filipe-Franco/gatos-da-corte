@@ -105,7 +105,7 @@ As listas aceitam `limit` e `offset`, salvo indicação contrária. Rotas admini
 
 - Público: `GET /api/v1/campaigns` e `GET /api/v1/campaigns/{campaignId}`; somente campanhas publicadas.
 - Administração local: `GET|POST /api/v1/admin/campaigns` e `GET|PATCH|PUT|DELETE /api/v1/admin/campaigns/{campaignId}`.
-- A API armazena `raisedCents` e `pixKey`; confirme com a organização a origem do total arrecadado e a chave oficial antes do uso real. O frontend atual não exibe a chave nem gera QR Code público para pagamento.
+- A API armazena `raisedCents` e `pixKey` para a administração local; o DTO público omite `pixKey`. O frontend usa a chave oficial informada pela ONG para exibir um QR Code estático, independente do campo administrativo `pixKey`. Os totais arrecadados continuam demonstrativos e não são atualizados por doações.
 
 ### Guia do Felino
 
@@ -143,7 +143,7 @@ As collections em `thunder-client/` são exemplos históricos: não incluem logi
 
 ## Limites atuais
 
-- Os nove CRUDs completos usam a API. Medicação e login administrativo também usam a API; adoção ainda usa simulação no frontend.
+- Os nove CRUDs completos usam a API. Adoção, medicação e login administrativo também usam a API local em desenvolvimento. O smoke test `scripts.verify_security_uploads` cobre autenticação, recuperação local, upload de foto, envio/leitura/status de adoção, anexo privado de medicação e logout com registros fictícios temporários.
 - Compartilhamento de gatos/campanhas envia apenas texto; o botão de notificação do app agenda um aviso local no Expo Go. Não há push remoto nem link público para abrir um perfil compartilhado.
 - O hardening é básico para teste local: senha derivada por PBKDF2, sessão revogável, limite de tentativas por processo/IP, limites de corpo e arquivo, DTOs estritos, cabeçalhos de segurança e acesso privado a anexos. Para o smoke test, instale `requirements-dev.txt` e execute `.venv/bin/python -m scripts.verify_security_uploads`; ele remove seus dados fictícios ao final.
 - Ainda faltam TLS, rate limit compartilhado entre instâncias, verificação antimalware de PDFs, política de retenção/exclusão de anexos, gestão de usuários e papéis, auditoria e revisão de privacidade antes de qualquer uso com dados reais. O armazenamento local não é backup. Não exponha `APP_ENV=development` em rede pública.

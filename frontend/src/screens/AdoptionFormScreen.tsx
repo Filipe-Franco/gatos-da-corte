@@ -6,6 +6,7 @@ import { Text, TextInput } from '../components/AppText';
 import { Screen } from '../components/Screen';
 import { AdoptionFormErrors, AdoptionFormValues, validateAdoptionForm } from '../features/adoption/validation';
 import { adoptionRepository } from '../services/adoptionRepository';
+import { ApiError } from '../services/apiClient';
 import { catRepository } from '../services/catRepository';
 import { ColorPalette, radius, spacing, typography, useColors, useThemedStyles } from '../theme';
 import { HousingType } from '../types/adoption';
@@ -81,8 +82,14 @@ export function AdoptionFormScreen({ route, navigation }: Props) {
     try {
       const receipt = await adoptionRepository.submit(result.input);
       navigation.replace('AdoptionSuccess', { ...receipt, catName: cat.name });
-    } catch {
-      setSubmitError('Não foi possível registrar a simulação. Confira se o gato ainda está disponível e tente novamente.');
+    } catch (error) {
+      setSubmitError(error instanceof ApiError
+        ? error.status === 409 || (error.status === 404 && error.detail === 'Cat not found') ? 'O gato não está mais disponível para adoção. Volte ao catálogo e confira a situação atual.'
+          : error.status === 422 ? 'Não foi possível validar os dados. Revise os campos e tente novamente.'
+          : error.status === 429 ? 'Muitas tentativas de envio. Aguarde antes de tentar novamente.'
+          : error.status === 404 ? 'O envio de adoções não está disponível neste servidor.'
+          : 'Não foi possível registrar a manifestação na API. Tente novamente.'
+        : 'Não foi possível conectar à API. Verifique a conexão e tente novamente.');
       setSubmitting(false);
     }
   }
@@ -103,7 +110,7 @@ export function AdoptionFormScreen({ route, navigation }: Props) {
   return (
     <Screen withHeader>
       <Text style={styles.title}>Interesse em adotar {cat.name}</Text>
-      <Text style={styles.helper}>Use apenas dados fictícios para simular uma manifestação de interesse. Nenhum dado será enviado à ONG ou salvo no banco nesta fase.</Text>
+      <Text style={styles.helper}>Use apenas dados fictícios para testar. Este formulário envia a manifestação ao servidor local de desenvolvimento, onde a equipe administrativa poderá consultá-la.</Text>
 
       <FormField label="Nome completo *" value={values.name} onChangeText={(value) => updateText('name', value)} error={errors.name} placeholder="Seu nome" autoComplete="name" textContentType="name" maxLength={160} />
       <FormField label="Telefone com DDD *" value={values.phone} onChangeText={(value) => updateText('phone', value)} error={errors.phone} placeholder="(00) 00000-0000" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={40} />
@@ -168,7 +175,7 @@ export function AdoptionFormScreen({ route, navigation }: Props) {
       {submitError ? <Text style={styles.error} accessibilityRole="alert">{submitError}</Text> : null}
 
       <Pressable style={[styles.button, submitting && styles.buttonDisabled]} disabled={submitting} onPress={submit} accessibilityRole="button">
-        {submitting ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.buttonText}>Simular envio de interesse</Text>}
+        {submitting ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.buttonText}>Enviar manifestação de interesse</Text>}
       </Pressable>
     </Screen>
   );

@@ -1,4 +1,4 @@
-# Gatos da Corte — MVP mobile
+# Gatos da Corte — MVP mobile e API local
 
 Aplicativo demonstrativo da ONG Gatos da Corte. O mobile usa React Native, TypeScript e Expo SDK 57; o backend usa FastAPI, SQLAlchemy, Alembic e PostgreSQL. O app acessa o banco somente pela API.
 
@@ -7,11 +7,11 @@ Aplicativo demonstrativo da ONG Gatos da Corte. O mobile usa React Native, TypeS
 - Nove CRUDs completos ligados à API: gatos, fotos, saúde, parceiros, campanhas, categorias e artigos do Guia, publicações e informações institucionais. Veja [docs/CRUD_STATUS.md](docs/CRUD_STATUS.md).
 - Administração local com login, sessão Bearer revogável e redefinição de senha de **teste** mediante código configurado no backend. O cadastro do primeiro admin é feito no terminal.
 - Upload de fotos de gatos (JPEG/PNG) e de anexos de medicação (PDF/JPEG/PNG) para armazenamento local no backend. Use apenas arquivos e dados fictícios.
-- Solicitação de medicação enviada à API; manifestação de adoção ainda simulada no mobile.
+- Solicitações de medicação e manifestações de adoção enviadas à API local; o admin consulta ambas.
 - Compartilhamento nativo de texto de gatos/campanhas e notificação **local** de teste no Expo Go. Não há push remoto.
-- Conteúdo público mostra apenas itens publicados. Campanhas exibem valores demonstrativos, sem cobrança ou Pix público.
+- Conteúdo público mostra apenas itens publicados. Campanhas exibem valores demonstrativos e a chave Pix oficial da ONG com QR Code estático; o app não processa doações nem atualiza os totais automaticamente.
 
-O escopo e as pendências estão em [docs/MVP_STATUS.md](docs/MVP_STATUS.md). As [capturas de outubro](imgs_app/README.md) são referências históricas da interface e podem diferir do MVP atual.
+Este é um MVP funcional para testes locais, com dados fictícios. O usuário relatou ter conferido os CRUDs e os formulários no emulador; as verificações automatizadas e as pendências estão em [docs/MVP_STATUS.md](docs/MVP_STATUS.md). As [capturas de outubro](imgs_app/README.md) são referências históricas da interface e podem diferir do MVP atual.
 
 ## Começar no computador
 
@@ -34,9 +34,14 @@ Detalhes: [backend/README.md](backend/README.md) e [frontend/README.md](frontend
 
 ## Validar
 
-- Frontend: `cd frontend && npm run typecheck`.
-- Backend: `cd backend && .venv/bin/python -m scripts.verify_security_uploads` com `requirements-dev.txt` instalado e PostgreSQL local acessível.
+- Frontend: `cd frontend && npm run typecheck && npm run test:mocks`.
+- Backend: `cd backend && .venv/bin/python -m pip install -r requirements-dev.txt` e `.venv/bin/python -m scripts.verify_security_uploads`, com PostgreSQL local e migrations aplicadas. O teste cria e remove registros fictícios.
 - Os scripts `test:campaign-api`, `test:remaining-cruds-api` e `test:content-api` exigem a API local e credenciais de admin de teste no ambiente. Eles criam e removem dados fictícios temporários.
+- Para conferir o bundle Android: `cd frontend && npx expo export --platform android --output-dir /tmp/gatos-android-export`. Isso valida o empacotamento, sem substituir o teste visual no emulador.
+
+## Próximas melhorias
+
+Prioridades: política de privacidade e retenção/exclusão de dados e anexos; autenticação e permissões para produção; TLS, backup e limites de requisição compartilhados; testes automatizados dos fluxos completos em ambiente isolado. Veja o [roadmap](docs/ROADMAP.md). Alterações de schema exigem alinhamento com o responsável pelo backend.
 
 ## Limites do MVP
 

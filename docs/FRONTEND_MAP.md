@@ -1,6 +1,6 @@
 # Mapa do frontend mobile
 
-Atualizado em 23/11/2026. A entrada é `frontend/App.tsx`; a navegação tipada fica em `src/navigation/RootNavigator.tsx` e `src/types/navigation.ts`.
+Atualizado em 28/11/2026. A entrada é `frontend/App.tsx`; a navegação tipada fica em `src/navigation/RootNavigator.tsx` e `src/types/navigation.ts`.
 
 | Responsabilidade | Local em `frontend/src/` |
 | --- | --- |
@@ -10,7 +10,7 @@ Atualizado em 23/11/2026. A entrada é `frontend/App.tsx`; a navegação tipada 
 | Tema | `theme/` |
 | DTOs e tipos | `types/` |
 | Acesso à API | `services/apiClient.ts` e repositories por domínio |
-| Dados ainda demonstrativos | `mocks/` |
+| Textos legais provisórios e preferências locais | `mocks/` |
 
 ## Fluxos ligados à API
 
@@ -18,7 +18,7 @@ Atualizado em 23/11/2026. A entrada é `frontend/App.tsx`; a navegação tipada 
 - `campaignRepository.ts`, `guideRepository.ts`, `partnerRepository.ts`, `adminPublicationRepository.ts` e `infoRepository.ts`: conteúdo público/admin dos nove CRUDs.
 - `adminAuthRepository.ts` e `features/admin/AdminSessionContext.tsx`: login, Bearer em memória, logout e redefinição local.
 - `medicationRepository.ts`: formulário público com até três anexos; `adminReceiptRepository.ts` lista pedidos reais de medicação e seus metadados. Download de anexos está só na API.
-- `adoptionRepository.ts`: permanece como simulação local; a interface admin de adoção mostra dados demonstrativos.
+- `adoptionRepository.ts`: envia manifestações à API local e consulta/atualiza os registros administrativos.
 
 ## Recursos nativos
 
@@ -28,8 +28,8 @@ Atualizado em 23/11/2026. A entrada é `frontend/App.tsx`; a navegação tipada 
 
 No Expo Go Android do SDK 57, `frontend/metro.config.js` substitui somente a importação do módulo de tópicos de push ausente pelo módulo do próprio pacote. O app não usa tópicos. O aviso local foi confirmado na central de notificações do emulador. Push remoto requer development build e configuração de envio.
 
-`expo-image-picker` seleciona fotos de gatos; `expo-document-picker` seleciona receitas/exames fictícios. O formulário de medicação exibe o botão de anexo perto do início. O Android Emulator pode receber arquivos arrastados para sua janela, em `/sdcard/Download/`.
+`expo-file-system` seleciona arquivos JPEG/PNG e PDF/JPEG/PNG no Android/iOS com permissão de leitura; na Web, o seletor usa `expo-document-picker`. O formulário de medicação exibe o botão de anexo perto do início. O Android Emulator pode receber arquivos arrastados para sua janela, em `/sdcard/Download/`.
 
 ## Limites
 
-O conteúdo institucional inicial e a chave Pix do seed são demonstrativos. A chave Pix não é exibida no fluxo público; não há pagamento real. As capturas em `imgs_app/` são históricas. Veja [MVP_STATUS.md](MVP_STATUS.md) e [frontend/README.md](../frontend/README.md).
+O conteúdo institucional inicial e a chave Pix do seed são demonstrativos. O público vê a chave oficial informada pela ONG e um QR Code estático nos detalhes de campanha e em “Mais”; o app não processa o pagamento. As capturas em `imgs_app/` são históricas. Veja [MVP_STATUS.md](MVP_STATUS.md) e [frontend/README.md](../frontend/README.md).

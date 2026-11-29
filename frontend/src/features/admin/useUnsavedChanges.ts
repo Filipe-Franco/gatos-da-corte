@@ -19,6 +19,7 @@ export function useUnsavedChanges(isDirty: boolean) {
 
   useEffect(() => {
     if (!allowExit || !pendingExit.current) return;
+    // O React Navigation libera a remoção só após o estado mudar; então repetimos a ação pendente.
     const exit = pendingExit.current;
     pendingExit.current = null;
     exit();

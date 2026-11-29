@@ -49,6 +49,7 @@ async def submit_with_attachments(
         data = await read_limited(file, MED_MAX_BYTES)
         normalized, mime_type, extension = validated_medication_file(data)
         prepared.append((normalized, safe_original_name(file.filename), mime_type, extension))
+    # Arquivo e banco não compartilham transação; guardamos os nomes para limpar falhas de gravação.
     stored: list[str] = []
     try:
         metadata = []

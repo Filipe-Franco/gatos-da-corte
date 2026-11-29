@@ -7,7 +7,7 @@ interface ApiCampaign {
   description: string;
   goalCents: number;
   raisedCents: number;
-  pixKey: string | null;
+  pixKey?: string | null;
   startsOn: string | null;
   endsOn: string | null;
   published?: boolean;
@@ -22,6 +22,7 @@ function daysUntil(endsOn: string | null): number | undefined {
 }
 
 function fromApi(item: ApiCampaign): Campaign {
+  // A API pública omite pixKey; o Pix oficial exibido pelo app é independente da campanha.
   return {
     id: item.id, title: item.title, description: item.description,
     goalCents: item.goalCents, raisedCents: item.raisedCents,

@@ -20,6 +20,7 @@ interface ApiCat {
 }
 
 function ageInMonths(cat: ApiCat): number | null {
+  // A idade aproximada cadastrada prevalece sobre a calculada pela data de nascimento.
   if (cat.approximateAgeMonths !== null) return cat.approximateAgeMonths;
   if (!cat.birthDate) return null;
   const born = new Date(`${cat.birthDate}T12:00:00Z`);
@@ -67,6 +68,7 @@ function fromApi(cat: ApiCat): Cat {
 }
 
 function toApi(input: CatDraft) {
+  // A tela edita idade legível; o contrato da API persiste meses aproximados.
   return {
     name: input.name.trim(),
     sex: input.sex,

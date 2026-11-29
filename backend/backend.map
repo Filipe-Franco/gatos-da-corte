@@ -1,4 +1,4 @@
-GATOS DA CORTE — BACKEND MAP (23/11/2026)
+GATOS DA CORTE — BACKEND MAP (28/11/2026)
 Versioned API prefix: /api/v1
 Application entrypoint: app.main:app
 
@@ -49,7 +49,8 @@ SCHEMA HISTORY
 0005_publications_info_sections     publications and institutional text
 0006_admin_sessions_uploads         revocable sessions and attachment metadata
 
-Local DB was at 0006 in this work session; a migration file is not proof of
-application to another database. Use alembic current there before testing.
+The local smoke test passed with the migrations available in this checkout;
+a migration file is not proof of application to another database. Use
+alembic current there before testing.
 Production auth, roles, audit, retention, malware scanning and TLS remain
 outside this local MVP.
